@@ -4,7 +4,7 @@
 
 "use strict";
 
-// tslint:disable:no-unused-expression
+/* eslint-disable @typescript-eslint/no-unused-expressions */
 
 import sourcemapsupport = require("source-map-support");
 // Enable source-map support for backtraces. Causes TS files & linenumbers to show up in them.
@@ -83,7 +83,7 @@ describe("datetime loose", (): void => {
 			expect(index.isDateTime(index.nowLocal())).to.equal(true);
 		});
 		it("should return false for non-DateTime", (): void => {
-			expect(index.isDateTime(new Buffer("tralala"))).to.equal(false);
+			expect(index.isDateTime(Buffer.from("tralala"))).to.equal(false);
 		});
 		it("should return false for null", (): void => {
 			expect(index.isDateTime(null)).to.equal(false);

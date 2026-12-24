@@ -995,7 +995,7 @@ describe("isPeriod()", (): void => {
 		expect(isPeriod(new Period(new DateTime("2019-01-01 Europe/Amsterdam"), seconds(3), PeriodDst.RegularLocalTime))).to.equal(true);
 	});
 	it("should return false for non-Period", (): void => {
-		expect(isPeriod(new Buffer("tralala"))).to.equal(false);
+		expect(isPeriod(Buffer.from("tralala"))).to.equal(false);
 	});
 	it("should return false for null", (): void => {
 		expect(isPeriod(null)).to.equal(false);

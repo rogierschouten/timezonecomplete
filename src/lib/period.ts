@@ -308,7 +308,7 @@ export class Period {
 	 * The first occurrence of the period greater than
 	 * the given date. The given date need not be at a period boundary.
 	 * Pre: the fromdate and reference date must either both have timezones or not
-	 * @param fromDate: the date after which to return the next date
+	 * @param fromDate the date after which to return the next date
 	 * @return the first date matching the period after fromDate, given in the same zone as the fromDate.
 	 * @throws timezonecomplete.UnawareToAwareConversion if not both fromdate and the reference date are both aware or unaware of time zone
 	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
@@ -756,9 +756,9 @@ export class Period {
 	 * The last occurrence of the period less than
 	 * the given date. The given date need not be at a period boundary.
 	 * Pre: the fromdate and the period reference date must either both have timezones or not
-	 * @param fromDate: the date before which to return the next date
-	 * @return the last date matching the period before fromDate, given
-	 *         in the same zone as the fromDate.
+	 * @param from the date before which to return the next date
+	 * @return the last date matching the period before from, given
+	 *         in the same zone as from.
 	 * @throws timezonecomplete.UnawareToAwareConversion if not both `from` and the reference date are both aware or unaware of time zone
 	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
 	 */
@@ -773,10 +773,10 @@ export class Period {
 	/**
 	 * Returns the previous timestamp in the period. The given timestamp must
 	 * be at a period boundary, otherwise the answer is incorrect.
-	 * @param prev	Boundary date. Must have a time zone (any time zone) iff the period reference date has one.
+	 * @param next	Boundary date. Must have a time zone (any time zone) iff the period reference date has one.
 	 * @param count	Number of periods to subtract. Optional. Must be an integer number, may be negative.
 	 * @return (next - count * period), in the same timezone as next.
-	 * @throws timezonecomplete.Argument.Next if prev is undefined
+	 * @throws timezonecomplete.Argument.Next if next is undefined
 	 * @throws timezonecomplete.Argument.Count if count is not an integer number
 	 */
 	public findPrev(next: DateTime, count: number = 1): DateTime {
@@ -1031,7 +1031,6 @@ export function isValidPeriodJson(json: PeriodJson): boolean {
 		return false;
 	}
 	try {
-		// tslint:disable-next-line: no-unused-expression
 		new Period(json);
 	} catch {
 		return false;
@@ -1090,13 +1089,13 @@ export interface WeekTimeOpts {
  * @throws timezonecomplete.Argument.Weekday if opts.weekday out of range
  */
 export function timestampOnWeekTimeGreaterThanOrEqualTo(opts: WeekTimeOpts): DateTime {
-	// tslint:disable: max-line-length
+	/* eslint-disable @stylistic/max-len */
 	assert(opts.hour >= 0 && opts.hour < 24, "Argument.Hour", "opts.hour should be within [0..23]");
 	assert(opts.minute === undefined || (opts.minute >= 0 && opts.minute < 60 && Number.isInteger(opts.minute)), "Argument.Minute", "opts.minute should be within [0..59]");
 	assert(opts.second === undefined || (opts.second >= 0 && opts.second < 60 && Number.isInteger(opts.second)), "Argument.Second", "opts.second should be within [0..59]");
 	assert(opts.millisecond === undefined || (opts.millisecond >= 0 && opts.millisecond < 1000 && Number.isInteger(opts.millisecond)), "Argument.Millisecond", "opts.millisecond should be within [0.999]");
 	assert(opts.weekday >= 0 && opts.weekday < 7, "Argument.Weekday", "opts.weekday should be within [0..6]");
-	// tslint:enable: max-line-length
+	/* eslint-enable @stylistic/max-len */
 	let midnight = opts.reference.startOfDay();
 	while (midnight.weekDay() !== opts.weekday) {
 		midnight = midnight.addLocal(days(1));
@@ -1124,13 +1123,13 @@ export function timestampOnWeekTimeGreaterThanOrEqualTo(opts: WeekTimeOpts): Dat
  * @throws timezonecomplete.Argument.Weekday if opts.weekday out of range
  */
 export function timestampOnWeekTimeLessThan(opts: WeekTimeOpts): DateTime {
-	// tslint:disable: max-line-length
+	/* eslint-disable @stylistic/max-len */
 	assert(opts.hour >= 0 && opts.hour < 24, "Argument.Hour", "opts.hour should be within [0..23]");
 	assert(opts.minute === undefined || (opts.minute >= 0 && opts.minute < 60 && Number.isInteger(opts.minute)), "Argument.Minute", "opts.minute should be within [0..59]");
 	assert(opts.second === undefined || (opts.second >= 0 && opts.second < 60 && Number.isInteger(opts.second)), "Argument.Second", "opts.second should be within [0..59]");
 	assert(opts.millisecond === undefined || (opts.millisecond >= 0 && opts.millisecond < 1000 && Number.isInteger(opts.millisecond)), "Argument.Millisecond", "opts.millisecond should be within [0.999]");
 	assert(opts.weekday >= 0 && opts.weekday < 7, "Argument.Weekday", "opts.weekday should be within [0..6]");
-	// tslint:enable: max-line-length
+	/* eslint-enable @stylistic/max-len */
 	let midnight = opts.reference.startOfDay().addLocal(days(1));
 	while (midnight.weekDay() !== opts.weekday) {
 		midnight = midnight.subLocal(days(1));

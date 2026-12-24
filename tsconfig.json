@@ -1,7 +1,7 @@
 {
     "compilerOptions": {
-        "alwaysStrict": true,
         "declaration": true,
+        "ignoreDeprecations": "6.0",
         "forceConsistentCasingInFileNames": false,
         "lib": [
             "es2016",

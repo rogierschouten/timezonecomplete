@@ -42,7 +42,7 @@ export function zone(offset: number): TimeZone;
 /**
  * Time zone for an offset string or an IANA time zone string. Note that time zones are cached
  * so you don't necessarily get a new object each time.
- * @param s "localtime" for local time,
+ * @param name "localtime" for local time,
  *          a TZ database time zone name (e.g. Europe/Amsterdam),
  *          or an offset string (either +01:30, +0130, +01, Z). For a full list of names, see:
  *          https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
@@ -444,7 +444,7 @@ export class TimeZone {
 	 * @param hour local hour 0-23
 	 * @param minute local minute 0-59
 	 * @param second local second 0-59
-	 * @param millisecond local millisecond 0-999
+	 * @param milli local millisecond 0-999
 	 * @return the offset of this time zone with respect to UTC at the given time, in minutes.
 	 * @throws timezonecomplete.Argument.Year for invalid year
 	 * @throws timezonecomplete.Argument.Month for invalid month
@@ -496,8 +496,8 @@ export class TimeZone {
 	 * Convenience function, takes values from a Javascript Date
 	 * Calls offsetForUtc() with the contents of the date
 	 *
-	 * @param date: the date
-	 * @param funcs: the set of functions to use: get() or getUTC()
+	 * @param date the date
+	 * @param funcs the set of functions to use: get() or getUTC()
 	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
 	 */
 	public offsetForUtcDate(date: Date, funcs: DateFunctions): number {
@@ -510,8 +510,8 @@ export class TimeZone {
 	 * Convenience function, takes values from a Javascript Date
 	 * Calls offsetForUtc() with the contents of the date
 	 *
-	 * @param date: the date
-	 * @param funcs: the set of functions to use: get() or getUTC()
+	 * @param date the date
+	 * @param funcs the set of functions to use: get() or getUTC()
 	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
 	 */
 	public offsetForZoneDate(date: Date, funcs: DateFunctions): number {
@@ -527,7 +527,7 @@ export class TimeZone {
 	 * @param hour Hour 0-23
 	 * @param minute Minute 0-59
 	 * @param second Second 0-59
-	 * @param millisecond Millisecond 0-999
+	 * @param milli Millisecond 0-999
 	 * @param dstDependent (default true) set to false for a DST-agnostic abbreviation
 	 *
 	 * @return "local" for local timezone, the offset for an offset zone, or the abbreviation for a proper zone.
@@ -582,7 +582,7 @@ export class TimeZone {
 	 * This function adds the amount of forward change to any non-existing time. After all,
 	 * this is probably what the user meant.
 	 *
-	 * @param localTime	zone time timestamp as unix milliseconds
+	 * @param localUnixMillis	zone time timestamp as unix milliseconds
 	 * @param opt	(optional) Round up or down? Default: up
 	 *
 	 * @returns	unix milliseconds in zone time, normalized.

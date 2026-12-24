@@ -56,7 +56,7 @@ describe("duration loose", (): void => {
 			expect(index.isDuration(index.hours(3))).to.equal(true);
 		});
 		it("should return false for non-DateTime", (): void => {
-			expect(index.isDuration(new Buffer("tralala"))).to.equal(false);
+			expect(index.isDuration(Buffer.from("tralala"))).to.equal(false);
 		});
 		it("should return false for null", (): void => {
 			expect(index.isDuration(null)).to.equal(false);
@@ -98,7 +98,6 @@ describe("Duration()", (): void => {
 		});
 
 		it("throws on invalid string", (): void => {
-			/* tslint:disable:no-unused-expression */
 			assert.throws((): void => { new Duration("harrie"); });
 			assert.throws((): void => { new Duration("01:01:01:01"); });
 			assert.throws((): void => { new Duration("01.001"); });
@@ -106,7 +105,6 @@ describe("Duration()", (): void => {
 			assert.throws((): void => { new Duration("01:01:01:-2.003"); });
 			assert.throws((): void => { new Duration(".001"); });
 			assert.throws((): void => { new Duration(":01:01"); });
-			/* tslint:enable:no-unused-expression */
 		});
 
 		it("construct from time unit", (): void => {

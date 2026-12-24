@@ -1,6 +1,14 @@
 
 # Changelog
 
+## 5.16.0 (2026-12-24)
+
+
+* Apply 'max' rules that start more than a year after the last other rule (Cairo, Haiti) - #136 thank you @bardrop
+* fix npm audit issues
+* fix deprecation errors
+
+
 ## 5.15.1 (2026-06-05)
 
 * Update tzdata

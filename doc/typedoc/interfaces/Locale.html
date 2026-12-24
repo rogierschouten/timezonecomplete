@@ -1,0 +1,204 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>Locale | timezonecomplete</title><meta name="description" content="Documentation for timezonecomplete"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">timezonecomplete</a>
+<div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="" aria-current="page">Locale</a></li></ul>
+<h1>Interface Locale</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>Locale for formatting</p>
+</div></section>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">Locale</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#dayperiodabbreviated">dayPeriodAbbreviated</a><span class="tsd-signature-symbol">:</span> <a href="DayPeriod.html" class="tsd-signature-type tsd-kind-interface">DayPeriod</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#dayperiodnarrow">dayPeriodNarrow</a><span class="tsd-signature-symbol">:</span> <a href="DayPeriod.html" class="tsd-signature-type tsd-kind-interface">DayPeriod</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#dayperiodwide">dayPeriodWide</a><span class="tsd-signature-symbol">:</span> <a href="DayPeriod.html" class="tsd-signature-type tsd-kind-interface">DayPeriod</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#eraabbreviated">eraAbbreviated</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#eranarrow">eraNarrow</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#erawide">eraWide</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#longmonthnames">longMonthNames</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#longweekdaynames">longWeekdayNames</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#monthletters">monthLetters</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#quarterabbreviations">quarterAbbreviations</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#quarterletter">quarterLetter</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#quarterword">quarterWord</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#shortmonthnames">shortMonthNames</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#shortweekdaynames">shortWeekdayNames</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#standalonelongmonthnames">standAloneLongMonthNames</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#standalonemonthletters">standAloneMonthLetters</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#standalonequarterabbreviations">standAloneQuarterAbbreviations</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#standalonequarterletter">standAloneQuarterLetter</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#standalonequarterword">standAloneQuarterWord</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#standaloneshortmonthnames">standAloneShortMonthNames</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#weekdayletters">weekdayLetters</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#weekdaytwoletters">weekdayTwoLetters</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L18">locale.ts:18</a></li></ul></aside>
+<section class="tsd-panel-group tsd-index-group">
+<section class="tsd-panel tsd-index-panel">
+<details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h5 class="tsd-index-heading uppercase">Index</h5></summary>
+<div class="tsd-accordion-details">
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#dayperiodabbreviated" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>day<wbr/>Period<wbr/>Abbreviated</span></a>
+<a href="#dayperiodnarrow" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>day<wbr/>Period<wbr/>Narrow</span></a>
+<a href="#dayperiodwide" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>day<wbr/>Period<wbr/>Wide</span></a>
+<a href="#eraabbreviated" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>era<wbr/>Abbreviated</span></a>
+<a href="#eranarrow" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>era<wbr/>Narrow</span></a>
+<a href="#erawide" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>era<wbr/>Wide</span></a>
+<a href="#longmonthnames" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>long<wbr/>Month<wbr/>Names</span></a>
+<a href="#longweekdaynames" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>long<wbr/>Weekday<wbr/>Names</span></a>
+<a href="#monthletters" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>month<wbr/>Letters</span></a>
+<a href="#quarterabbreviations" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>quarter<wbr/>Abbreviations</span></a>
+<a href="#quarterletter" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>quarter<wbr/>Letter</span></a>
+<a href="#quarterword" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>quarter<wbr/>Word</span></a>
+<a href="#shortmonthnames" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>short<wbr/>Month<wbr/>Names</span></a>
+<a href="#shortweekdaynames" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>short<wbr/>Weekday<wbr/>Names</span></a>
+<a href="#standalonelongmonthnames" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stand<wbr/>Alone<wbr/>Long<wbr/>Month<wbr/>Names</span></a>
+<a href="#standalonemonthletters" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stand<wbr/>Alone<wbr/>Month<wbr/>Letters</span></a>
+<a href="#standalonequarterabbreviations" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stand<wbr/>Alone<wbr/>Quarter<wbr/>Abbreviations</span></a>
+<a href="#standalonequarterletter" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stand<wbr/>Alone<wbr/>Quarter<wbr/>Letter</span></a>
+<a href="#standalonequarterword" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stand<wbr/>Alone<wbr/>Quarter<wbr/>Word</span></a>
+<a href="#standaloneshortmonthnames" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stand<wbr/>Alone<wbr/>Short<wbr/>Month<wbr/>Names</span></a>
+<a href="#weekdayletters" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>weekday<wbr/>Letters</span></a>
+<a href="#weekdaytwoletters" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>weekday<wbr/>Two<wbr/>Letters</span></a>
+</div></section></div></details></section></section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="dayperiodabbreviated"><span>day<wbr/>Period<wbr/>Abbreviated</span><a href="#dayperiodabbreviated" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">dayPeriodAbbreviated</span><span class="tsd-signature-symbol">:</span> <a href="DayPeriod.html" class="tsd-signature-type tsd-kind-interface">DayPeriod</a></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L79">locale.ts:79</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="dayperiodnarrow"><span>day<wbr/>Period<wbr/>Narrow</span><a href="#dayperiodnarrow" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">dayPeriodNarrow</span><span class="tsd-signature-symbol">:</span> <a href="DayPeriod.html" class="tsd-signature-type tsd-kind-interface">DayPeriod</a></div>
+<div class="tsd-comment tsd-typography"><p>Fixed day period names (AM/PM/noon/midnight, format 'a' and 'b')</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L77">locale.ts:77</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="dayperiodwide"><span>day<wbr/>Period<wbr/>Wide</span><a href="#dayperiodwide" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">dayPeriodWide</span><span class="tsd-signature-symbol">:</span> <a href="DayPeriod.html" class="tsd-signature-type tsd-kind-interface">DayPeriod</a></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L78">locale.ts:78</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="eraabbreviated"><span>era<wbr/>Abbreviated</span><a href="#eraabbreviated" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">eraAbbreviated</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">]</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L24">locale.ts:24</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="eranarrow"><span>era<wbr/>Narrow</span><a href="#eranarrow" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">eraNarrow</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">]</span></div>
+<div class="tsd-comment tsd-typography"><p>Era names: AD, BC</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L22">locale.ts:22</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="erawide"><span>era<wbr/>Wide</span><a href="#erawide" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">eraWide</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">[</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">]</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L23">locale.ts:23</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="longmonthnames"><span>long<wbr/>Month<wbr/>Names</span><a href="#longmonthnames" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">longMonthNames</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>Month names</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L49">locale.ts:49</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="longweekdaynames"><span>long<wbr/>Weekday<wbr/>Names</span><a href="#longweekdaynames" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">longWeekdayNames</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>Week day names, starting with sunday</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L69">locale.ts:69</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="monthletters"><span>month<wbr/>Letters</span><a href="#monthletters" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">monthLetters</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>Month letters</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L57">locale.ts:57</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="quarterabbreviations"><span>quarter<wbr/>Abbreviations</span><a href="#quarterabbreviations" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">quarterAbbreviations</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>Quarter abbreviations e.g. 1st, 2nd, 3rd, 4th</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L37">locale.ts:37</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="quarterletter"><span>quarter<wbr/>Letter</span><a href="#quarterletter" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">quarterLetter</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>The letter indicating a quarter e.g. &quot;Q&quot; (becomes Q1, Q2, Q3, Q4)</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L29">locale.ts:29</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="quarterword"><span>quarter<wbr/>Word</span><a href="#quarterword" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">quarterWord</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>The word for 'quarter'</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L33">locale.ts:33</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="shortmonthnames"><span>short<wbr/>Month<wbr/>Names</span><a href="#shortmonthnames" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">shortMonthNames</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>Three-letter month names</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L53">locale.ts:53</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="shortweekdaynames"><span>short<wbr/>Weekday<wbr/>Names</span><a href="#shortweekdaynames" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">shortWeekdayNames</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L70">locale.ts:70</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="standalonelongmonthnames"><span>stand<wbr/>Alone<wbr/>Long<wbr/>Month<wbr/>Names</span><a href="#standalonelongmonthnames" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">standAloneLongMonthNames</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-comment tsd-typography"><p>In some languages, months need different names when used stand-alone</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L62">locale.ts:62</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="standalonemonthletters"><span>stand<wbr/>Alone<wbr/>Month<wbr/>Letters</span><a href="#standalonemonthletters" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">standAloneMonthLetters</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L64">locale.ts:64</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="standalonequarterabbreviations"><span>stand<wbr/>Alone<wbr/>Quarter<wbr/>Abbreviations</span><a href="#standalonequarterabbreviations" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">standAloneQuarterAbbreviations</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L44">locale.ts:44</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="standalonequarterletter"><span>stand<wbr/>Alone<wbr/>Quarter<wbr/>Letter</span><a href="#standalonequarterletter" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">standAloneQuarterLetter</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
+<div class="tsd-comment tsd-typography"><p>In some languages, quarters need different names when used stand-alone</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L42">locale.ts:42</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="standalonequarterword"><span>stand<wbr/>Alone<wbr/>Quarter<wbr/>Word</span><a href="#standalonequarterword" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">standAloneQuarterWord</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L43">locale.ts:43</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="standaloneshortmonthnames"><span>stand<wbr/>Alone<wbr/>Short<wbr/>Month<wbr/>Names</span><a href="#standaloneshortmonthnames" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">standAloneShortMonthNames</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L63">locale.ts:63</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="weekdayletters"><span>weekday<wbr/>Letters</span><a href="#weekdayletters" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">weekdayLetters</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L72">locale.ts:72</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="weekdaytwoletters"><span>weekday<wbr/>Two<wbr/>Letters</span><a href="#weekdaytwoletters" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">weekdayTwoLetters</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/3b6c3e8ddfbc7547ba08699ec22061ce9d173c81/src/lib/locale.ts#L71">locale.ts:71</a></li></ul></aside></section></section></details></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details">
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
+<div><a href="#dayperiodabbreviated"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>day<wbr/>Period<wbr/>Abbreviated</span></a><a href="#dayperiodnarrow"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>day<wbr/>Period<wbr/>Narrow</span></a><a href="#dayperiodwide"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>day<wbr/>Period<wbr/>Wide</span></a><a href="#eraabbreviated"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>era<wbr/>Abbreviated</span></a><a href="#eranarrow"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>era<wbr/>Narrow</span></a><a href="#erawide"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>era<wbr/>Wide</span></a><a href="#longmonthnames"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>long<wbr/>Month<wbr/>Names</span></a><a href="#longweekdaynames"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>long<wbr/>Weekday<wbr/>Names</span></a><a href="#monthletters"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>month<wbr/>Letters</span></a><a href="#quarterabbreviations"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>quarter<wbr/>Abbreviations</span></a><a href="#quarterletter"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>quarter<wbr/>Letter</span></a><a href="#quarterword"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>quarter<wbr/>Word</span></a><a href="#shortmonthnames"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>short<wbr/>Month<wbr/>Names</span></a><a href="#shortweekdaynames"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>short<wbr/>Weekday<wbr/>Names</span></a><a href="#standalonelongmonthnames"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stand<wbr/>Alone<wbr/>Long<wbr/>Month<wbr/>Names</span></a><a href="#standalonemonthletters"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stand<wbr/>Alone<wbr/>Month<wbr/>Letters</span></a><a href="#standalonequarterabbreviations"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stand<wbr/>Alone<wbr/>Quarter<wbr/>Abbreviations</span></a><a href="#standalonequarterletter"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stand<wbr/>Alone<wbr/>Quarter<wbr/>Letter</span></a><a href="#standalonequarterword"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stand<wbr/>Alone<wbr/>Quarter<wbr/>Word</span></a><a href="#standaloneshortmonthnames"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stand<wbr/>Alone<wbr/>Short<wbr/>Month<wbr/>Names</span></a><a href="#weekdayletters"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>weekday<wbr/>Letters</span></a><a href="#weekdaytwoletters"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>weekday<wbr/>Two<wbr/>Letters</span></a></div></details></div></details></div>
+<div class="site-menu">
+<nav class="tsd-navigation"><a href="../modules.html">timezonecomplete</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer>
+<p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
+<div class="overlay"></div></body></html>

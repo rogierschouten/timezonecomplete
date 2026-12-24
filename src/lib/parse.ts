@@ -214,7 +214,7 @@ export function parse(
 						time.milli = 0;
 					}
 					if (time.hour !== 12 || time.minute !== 0 || time.second !== 0 || time.milli !== 0) {
-						return throwError("ParseError", `invalid time, contains 'noon' specifier but time differs from noon`);
+						return throwError("ParseError", "invalid time, contains 'noon' specifier but time differs from noon");
 					}
 				break;
 				case "midnight":
@@ -234,7 +234,7 @@ export function parse(
 						time.milli = 0;
 					}
 					if (time.hour !== 0 || time.minute !== 0 || time.second !== 0 || time.milli !== 0) {
-						return throwError("ParseError", `invalid time, contains 'midnight' specifier but time differs from midnight`);
+						return throwError("ParseError", "invalid time, contains 'midnight' specifier but time differs from midnight");
 					}
 				break;
 			}
@@ -268,7 +268,7 @@ export function parse(
 		}
 		const result: AwareTimeStruct = { time: new TimeStruct(time), zone };
 		if (!result.time.validate()) {
-			return throwError("ParseError", `invalid resulting date`);
+			return throwError("ParseError", "invalid resulting date");
 		}
 		// always overwrite zone with given zone
 		if (overrideZone) {

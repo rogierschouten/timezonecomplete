@@ -80,7 +80,7 @@ describe("timezone loose", (): void => {
 			expect(index.isTimeZone(index.nowUtc().zone())).to.equal(true);
 		});
 		it("should return false for non-DateTime", (): void => {
-			expect(index.isTimeZone(new Buffer("tralala"))).to.equal(false);
+			expect(index.isTimeZone(Buffer.from("tralala"))).to.equal(false);
 		});
 		it("should return false for null", (): void => {
 			expect(index.isTimeZone(null)).to.equal(false);

@@ -1,6 +1,22 @@
 // Karma configuration
 // Generated on Sat Feb 20 2016 18:42:47 GMT+0100 (W. Europe Standard Time)
 
+const fs = require('fs');
+const path = require('path');
+
+function onPath(command) {
+  return (process.env.PATH || '').split(path.delimiter).some(function (dir) {
+    return fs.existsSync(path.join(dir, command));
+  });
+}
+
+// On Linux, use Chromium if Google Chrome is not installed (karma's 'Chrome' launcher does not look for it)
+const useChromium = process.platform === 'linux'
+  && !process.env.CHROME_BIN
+  && !onPath('google-chrome')
+  && !onPath('google-chrome-stable')
+  && (onPath('chromium') || onPath('chromium-browser'));
+
 module.exports = function(config) {
   config.set({
 
@@ -55,7 +71,7 @@ module.exports = function(config) {
 
     // start these browsers
     // available browser launchers: https://npmjs.org/browse/keyword/karma-launcher
-    browsers: ['Chrome', 'Firefox'],
+    browsers: [useChromium ? 'Chromium' : 'Chrome', 'Firefox'],
 
 
     // Continuous Integration mode

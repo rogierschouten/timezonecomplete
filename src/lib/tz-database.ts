@@ -1003,7 +1003,7 @@ export class TzDatabase {
 		const ts: TimeStruct = (typeof localTime === "number" ? new TimeStruct(localTime) : localTime);
 		const normalizedTm: TimeStruct = this.normalizeLocal(zoneName, ts);
 
-		/// Note: during offset changes, local time can behave like:
+		// Note: during offset changes, local time can behave like:
 		// forward change (1h):   0 1 3 4 5
 		// forward change (2h):   0 1 4 5 6
 		// backward change (1h):  1 2 2 3 4
@@ -1793,7 +1793,7 @@ class CachedRuleTransitions {
 	 */
 	constructor(ruleInfos: RuleInfo[]) {
 		// determine maximum year to calculate transitions for
-		let maxYear: number|undefined;
+		let maxYear: number | undefined;
 		for (const ruleInfo of ruleInfos) {
 			if (ruleInfo.toType === ToType.Year) {
 				if (maxYear === undefined || ruleInfo.toYear > maxYear) {
@@ -2184,7 +2184,7 @@ class CachedZoneTransitions {
 				iterator = this.findNext(iterator);
 			}
 		} else {
-			const transitionsWithRules: { transition: ZoneTransition, ruleInfo: RuleInfo }[] = [];
+			const transitionsWithRules: Array<{ transition: ZoneTransition, ruleInfo: RuleInfo }> = [];
 			// Do something smart: first get all transitions with atUtc NOT compensated for standard offset
 			// Take an extra year before start
 			for (let year = start - 1; year < end; ++year) {
@@ -2425,7 +2425,7 @@ class CachedZoneTransitions {
  * @param offset total offset (standard + dst) to be used if format string contains %z
  * @returns fully formatted abbreviation
  */
-function zoneAbbreviation(format: string, dst: boolean, letter: string|undefined, offset: Duration): string {
+function zoneAbbreviation(format: string, dst: boolean, letter: string | undefined, offset: Duration): string {
 	if (format === "zzz,") {
 		return "";
 	}

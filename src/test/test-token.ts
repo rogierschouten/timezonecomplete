@@ -4,7 +4,6 @@
 
 "use strict";
 
-// tslint:disable:no-unused-expression
 
 import sourcemapsupport = require("source-map-support");
 // Enable source-map support for backtraces. Causes TS files & linenumbers to show up in them.

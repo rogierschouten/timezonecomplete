@@ -22,5 +22,5 @@ minify-umd.js
 RELEASING.TXT
 runtests.js
 tsconfig.json
-tslint.json
+eslint.config.mjs
 typedoc.json

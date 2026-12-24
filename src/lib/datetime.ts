@@ -262,7 +262,7 @@ export class DateTime {
 	 * DST changes.
 	 *
 	 * @param date	A date object.
-	 * @param getters Specifies which set of Date getters contains the date in the given time zone: the
+	 * @param getFuncs Specifies which set of Date getters contains the date in the given time zone: the
 	 *        Date.getXxx() methods or the Date.getUTCXxx() methods.
 	 * @param timeZone The time zone that the given date is assumed to be in (may be undefined or null for unaware dates)
 	 * @throws timezonecomplete.Argument.GetFuncs if the getFuncs argument is invalid

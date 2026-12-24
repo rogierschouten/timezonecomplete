@@ -137,7 +137,7 @@ npm install --save-dev webpack@2.2.0-rc.3
 Timezonecomplete comes with a [bundle](./dist/timezonecomplete.js) and a [minified bundle](./dist/timezonecomplete.min.js). Both are UMD (isomorphic) modules.
 Next to these bundles, you also need one or more of the bundles from the tzdata modules listed above.
 
-You can find examples of using timezonecomplete in a browser in the [examples](examples/) directory, both using Require.JS and ambient.
+You can find examples of using timezonecomplete in a browser in the [examples](https://github.com/rogierschouten/timezonecomplete/tree/master/examples) directory, both using Require.JS and ambient.
 
 ```html
 <!DOCTYPE html>

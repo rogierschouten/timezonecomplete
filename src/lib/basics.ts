@@ -319,7 +319,11 @@ export function nthWeekDayOfMonth(year: number, month: number, weekDay: WeekDay,
 	assert(Number.isInteger(year), "Argument.Year", `Year out of range: ${year}`);
 	assert(Number.isInteger(month) && month >= 1 && month <= 12, "Argument.Month", `Month out of range: ${month}`);
 	assert(Number.isInteger(weekDay) && weekDay >= 0 && weekDay <= 6, "Argument.WeekDay", `weekDay out of range: ${weekDay}`);
-	assert(Number.isInteger(dayInstance) && dayInstance >= 1 && dayInstance <= 5, "Argument.DayInstance", `dayInstance out of range: ${dayInstance}`);
+	assert(
+		Number.isInteger(dayInstance) && dayInstance >= 1 && dayInstance <= 5,
+		"Argument.DayInstance",
+		`dayInstance out of range: ${dayInstance}`
+	);
 
 	const beginOfMonth: TimeStruct = new TimeStruct({ year, month, day: 1 });
 	const beginOfMonthWeekDay = weekDayNoLeapSecs(beginOfMonth.unixMillis);
@@ -1044,7 +1048,7 @@ export class TimeStruct {
 
 /**
  * Binary search
- * @param array Array to search
+ * @param arr Array to search
  * @param compare Function that should return < 0 if given element is less than searched element etc
  * @returns The insertion index of the element to look for
  * @throws TypeError if arr is not an array

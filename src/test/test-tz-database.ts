@@ -17,11 +17,9 @@ import {
 } from "../lib/index";
 
 // inject test data into TzDatabase
-/* tslint:disable */
 const testData = require("./test-timezone-data.json");
-/* tslint:enable */
 
-/* tslint:disable:max-line-length */
+/* eslint-disable @stylistic/max-len */
 
 
 describe("RuleInfo", (): void => {
