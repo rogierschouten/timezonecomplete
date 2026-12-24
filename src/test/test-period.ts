@@ -732,7 +732,7 @@ describe("Period", function(): void {
 			expect(p.findNext(new DateTime("2014-01-31T00:00:00 Europe/Amsterdam"), 1).toString())
 				.to.equal("2014-02-28T00:00:00.000 Europe/Amsterdam");
 			expect(p.findNext(new DateTime("2014-01-31T00:00:00 Europe/Amsterdam"), 2).toString())
-				.to.equal("2014-03-31T00:00:00.000 Europe/Amsterdam");
+				.to.equal("2014-03-31T01:00:00.000 Europe/Amsterdam"); // note local time changes because RegularIntervals is set
 			expect(p.findNext(new DateTime("2014-01-31T00:00:00 Europe/Amsterdam"), 3).toString())
 				.to.equal("2014-04-30T01:00:00.000 Europe/Amsterdam"); // note local time changes because RegularIntervals is set
 			expect(p.findNext(new DateTime("2014-01-29T00:00:00 Europe/Amsterdam"), 25).toString())
@@ -794,6 +794,19 @@ describe("Period", function(): void {
 				"2023-11-30T23:00:00.000 Europe/Amsterdam", "2023-12-30T23:00:00.000 Europe/Amsterdam",
 				"2024-01-30T23:00:00.000 Europe/Amsterdam", "2024-02-29T23:00:00.000 Europe/Amsterdam",
 				"2024-03-30T23:00:00.000 Europe/Amsterdam"
+			]);
+		});
+		it("Should keep the UTC time for RegularIntervals after the 28th", (): void => {
+			// DST changes on 2026-03-29 and 2026-10-25
+			check("2026-01-31T08:05 Europe/Amsterdam", 2, TimeUnit.Month, PeriodDst.RegularIntervals, [
+				"2026-03-31T09:05:00.000 Europe/Amsterdam", "2026-05-31T09:05:00.000 Europe/Amsterdam",
+				"2026-07-31T09:05:00.000 Europe/Amsterdam", "2026-09-30T09:05:00.000 Europe/Amsterdam",
+				"2026-11-30T08:05:00.000 Europe/Amsterdam"
+			]);
+		});
+		it("Should return to the original time after a non-existing local time", (): void => {
+			check("2021-02-28T02:30 Europe/Amsterdam", 1, TimeUnit.Month, PeriodDst.RegularLocalTime, [
+				"2021-03-28T03:30:00.000 Europe/Amsterdam", "2021-04-28T02:30:00.000 Europe/Amsterdam"
 			]);
 		});
 		it("Should not skip a month for RegularIntervals", (): void => {

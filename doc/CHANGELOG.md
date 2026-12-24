@@ -12,6 +12,8 @@
 	* If the reference date of a yearly period is on the 29th, 30th or 31st, they returned the 28th. E.g. one year after January 31st was January 28th.
 	* If the reference date is on another day in UTC than in its own time zone, the day could be wrong and move to the 28th.
 	  E.g. for a monthly period on the 1st at 02:30 in `+05:30`: October 1st, October 31st, November 28th. This also happened with `PeriodDst.RegularIntervals` in time zones with DST.
+	* The time could be an hour off after a DST change: with `PeriodDst.RegularIntervals` if the reference date is on the 29th, 30th or 31st,
+	  and after an occurrence on a local time that does not exist because DST starts
 * `Period`s in months or years, in a time zone without DST, now always have the same day of the month in that time zone (or the end of the month). `Period#equals()` takes this into account.
 
 ## 5.17.0 (2026-12-24)
