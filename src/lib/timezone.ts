@@ -11,7 +11,32 @@ import { TimeStruct } from "./basics";
 import { error, errorIs, throwError } from "./error";
 import { DateFunctions } from "./javascript";
 import * as strings from "./strings";
-import { NormalizeOption, TzDatabase } from "./tz-database";
+import { getTemporal } from "./temporal";
+
+/**
+ * Locales used to find time zone abbreviations, in order of preference. No single locale has them all:
+ * e.g. the en-US locale has "EDT" but not "CEST", and en-GB is the other way around.
+ */
+const ABBREVIATION_LOCALES = ["en-US", "en-GB", "en-AU", "en-NZ", "en-IN", "en-ZA", "en-IE", "ja-JP", "id-ID"];
+
+/**
+ * If the clock goes forward and then returns to the same offset within this time, then we regard it as Daylight Saving Time
+ */
+const MAX_DST_MILLIS = 300 * 24 * 3600 * 1000;
+
+/**
+ * Specifies how to handle local times that do not exist because the clock goes forward
+ */
+export enum NormalizeOption {
+	/**
+	 * Normalize non-existing times by ADDING the DST offset
+	 */
+	Up,
+	/**
+	 * Normalize non-existing times by SUBTRACTING the DST offset
+	 */
+	Down
+}
 
 /**
  * The local time zone for a given date as per OS settings. Note that time zones are cached
@@ -25,7 +50,7 @@ export function local(): TimeZone {
 /**
  * Coordinated Universal Time zone. Note that time zones are cached
  * so you don't necessarily get a new object each time.
- * @throws timezonecomplete.NotFound.Zone if the UTC zone is not present in the time zone database
+ * @throws nothing
  */
 export function utc(): TimeZone {
 	return TimeZone.utc();
@@ -46,19 +71,18 @@ export function zone(offset: number): TimeZone;
  *          a TZ database time zone name (e.g. Europe/Amsterdam),
  *          or an offset string (either +01:30, +0130, +01, Z). For a full list of names, see:
  *          https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
- * @param dst	Optional, default true: adhere to Daylight Saving Time if applicable. Note for
- *              "localtime", timezonecomplete will adhere to the computer settings, the DST flag
- *              does not have any effect.
  * @throws timezonecomplete.Argument.S if s cannot be parsed
- * @throws timezonecomplete.NotFound.Zone if the zone name doesn't exist in the time zone database
+ * @throws timezonecomplete.NotFound.Zone if the JavaScript environment doesn't know the zone name
+ * @throws timezonecomplete.NotFound.Temporal if the JavaScript environment does not support Temporal
+ * @throws timezonecomplete.NotSupported.WithoutDst for a zone "without DST", which is no longer supported as of version 6
  */
-export function zone(name: string, dst?: boolean): TimeZone;
+export function zone(name: string): TimeZone;
 
 /**
  * zone() implementation
  */
-export function zone(a: any, dst?: boolean): TimeZone {
-	return TimeZone.zone(a, dst);
+export function zone(a: any, ...rest: any[]): TimeZone {
+	return (TimeZone.zone as any)(a, ...rest);
 }
 
 /**
@@ -74,7 +98,7 @@ export enum TimeZoneKind {
 	 */
 	Offset,
 	/**
-	 * IANA timezone managed through Olsen TZ database. Includes
+	 * IANA time zone, using the time zone data of the JavaScript environment. Includes
 	 * DST if applicable.
 	 */
 	Proper
@@ -105,11 +129,6 @@ export class TimeZone {
 	private _name: string;
 
 	/**
-	 * Adhere to Daylight Saving Time if applicable
-	 */
-	private _dst: boolean;
-
-	/**
 	 * The kind of time zone specified by _name
 	 */
 	private _kind: TimeZoneKind;
@@ -120,21 +139,36 @@ export class TimeZone {
 	private _offset: number;
 
 	/**
+	 * Cached result of isUtc()
+	 */
+	private _isUtc?: boolean;
+
+	/**
+	 * Cached result of hasDst()
+	 */
+	private _hasDst?: boolean;
+
+	/**
+	 * Cached formatters for abbreviations, by style and locale
+	 */
+	private _formatters: { [key: string]: Intl.DateTimeFormat } = {};
+
+	/**
 	 * The local time zone for a given date. Note that
 	 * the time zone varies with the date: amsterdam time for
 	 * 2014-01-01 is +01:00 and amsterdam time for 2014-07-01 is +02:00
 	 * @throws nothing
 	 */
 	public static local(): TimeZone {
-		return TimeZone._findOrCreate("localtime", true);
+		return TimeZone._findOrCreate("localtime");
 	}
 
 	/**
 	 * The UTC time zone.
-	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
+	 * @throws nothing
 	 */
 	public static utc(): TimeZone {
-		return TimeZone._findOrCreate("UTC", true); // use 'true' for DST because we want it to display as "UTC", not "UTC without DST"
+		return TimeZone._findOrCreate("UTC");
 	}
 
 	/**
@@ -151,26 +185,25 @@ export class TimeZone {
 	 *          a TZ database time zone name (e.g. Europe/Amsterdam),
 	 *          or an offset string (either +01:30, +0130, +01, Z). For a full list of names, see:
 	 *          https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
-	 *          TZ database zone name may be suffixed with " without DST" to indicate no DST should be applied.
-	 *          In that case, the dst parameter is ignored.
-	 * @param dst	Optional, default true: adhere to Daylight Saving Time if applicable. Note for
-	 *              "localtime", timezonecomplete will adhere to the computer settings, the DST flag
-	 *              does not have any effect.
 	 * @throws timezonecomplete.Argument.S if s cannot be parsed
-	 * @throws timezonecomplete.NotFound.Zone if the zone name doesn't exist in the time zone database
+	 * @throws timezonecomplete.NotFound.Zone if the JavaScript environment doesn't know the zone name
+	 * @throws timezonecomplete.NotFound.Temporal if the JavaScript environment does not support Temporal
+	 * @throws timezonecomplete.NotSupported.WithoutDst for a zone "without DST", which is no longer supported as of version 6
 	 */
-	public static zone(s: string, dst?: boolean): TimeZone;
+	public static zone(s: string): TimeZone;
 
 	/**
 	 * zone() implementations
 	 */
-	public static zone(a: any, dst: boolean = true): TimeZone {
+	public static zone(a: any, ...rest: any[]): TimeZone {
 		let name = "";
+		// version 5 had a second parameter for this. Do not silently ignore it, that would give different times
+		let withoutDst = rest[0] === false;
 		switch (typeof (a)) {
 			case "string": {
 				let s = a as string;
 				if (s.indexOf("without DST") >= 0) {
-					dst = false;
+					withoutDst = true;
 					s = s.slice(0, s.indexOf("without DST") - 1);
 				}
 				name = TimeZone._normalizeString(s);
@@ -184,20 +217,22 @@ export class TimeZone {
 			default:
 				throwError("Argument.A", `unexpected type for first argument: ${typeof a}`);
 		}
-		return TimeZone._findOrCreate(name, dst);
+		const result = TimeZone._findOrCreate(name);
+		assert(
+			!withoutDst || !result.hasDst(), "NotSupported.WithoutDst",
+			`time zones without DST are not supported as of timezonecomplete version 6: '${name}'. Use a fixed offset instead`
+		);
+		return result;
 	}
 
 	/**
 	 * Do not use this constructor, use the static
 	 * TimeZone.zone() method instead.
 	 * @param name NORMALIZED name, assumed to be correct
-	 * @param dst Adhere to Daylight Saving Time if applicable, ignored for local time and fixed offsets
-	 * @throws timezonecomplete.NotFound.Zone if the given zone name doesn't exist
-	 * @throws timezonecomplete.InvalidTimeZoneData if the time zone database is invalid
+	 * @throws nothing
 	 */
-	private constructor(name: string, dst: boolean = true) {
+	private constructor(name: string) {
 		this._name = name;
-		this._dst = dst;
 		if (name === "localtime") {
 			this._kind = TimeZoneKind.Local;
 		} else if (name.charAt(0) === "+" || name.charAt(0) === "-" || name.charAt(0).match(/\d/) || name === "Z") {
@@ -205,7 +240,11 @@ export class TimeZone {
 			this._offset = TimeZone.stringToOffset(name);
 		} else {
 			this._kind = TimeZoneKind.Proper;
-			assert(TzDatabase.instance().exists(name), "NotFound.Zone", `non-existing time zone name '${name}'`);
+			if (name === "UTC") {
+				// by far the most used zone, and this way it also works without Temporal
+				this._isUtc = true;
+				this._hasDst = false;
+			}
 		}
 	}
 
@@ -229,14 +268,6 @@ export class TimeZone {
 	}
 
 	/**
-	 * Whether DST is enabled
-	 * @throws nothing
-	 */
-	public dst(): boolean {
-		return this._dst;
-	}
-
-	/**
 	 * The kind of time zone (Local/Offset/Proper)
 	 * @throws nothing
 	 */
@@ -247,7 +278,7 @@ export class TimeZone {
 	/**
 	 * Equality operator. Maps zero offsets and different names for UTC onto
 	 * each other. Other time zones are not mapped onto each other.
-	 * @throws timezonecomplete.InvalidTimeZoneData if the global time zone data is invalid
+	 * @throws nothing
 	 */
 	public equals(other: TimeZone): boolean {
 		if (this.isUtc() && other.isUtc()) {
@@ -257,8 +288,7 @@ export class TimeZone {
 			case TimeZoneKind.Local: return (other.kind() === TimeZoneKind.Local);
 			case TimeZoneKind.Offset: return (other.kind() === TimeZoneKind.Offset && this._offset === other._offset);
 			case TimeZoneKind.Proper: return (other.kind() === TimeZoneKind.Proper
-				&& this._name === other._name
-				&& (this._dst === other._dst || !this.hasDst()));
+				&& this._name === other._name);
 			/* istanbul ignore next */
 			default:
 				// istanbul ignore next
@@ -274,7 +304,7 @@ export class TimeZone {
 		switch (this._kind) {
 			case TimeZoneKind.Local: return (other.kind() === TimeZoneKind.Local);
 			case TimeZoneKind.Offset: return (other.kind() === TimeZoneKind.Offset && this._offset === other._offset);
-			case TimeZoneKind.Proper: return (other.kind() === TimeZoneKind.Proper && this._name === other._name && this._dst === other._dst);
+			case TimeZoneKind.Proper: return (other.kind() === TimeZoneKind.Proper && this._name === other._name);
 			/* istanbul ignore next */
 			default:
 				// istanbul ignore next
@@ -284,13 +314,20 @@ export class TimeZone {
 
 	/**
 	 * Is this zone equivalent to UTC?
-	 * @throws timezonecomplete.InvalidTimeZoneData if the global time zone data is invalid
+	 * @throws nothing
 	 */
 	public isUtc(): boolean {
 		switch (this._kind) {
 			case TimeZoneKind.Local: return false;
 			case TimeZoneKind.Offset: return (this._offset === 0);
-			case TimeZoneKind.Proper: return (TzDatabase.instance().zoneIsUtc(this._name));
+			case TimeZoneKind.Proper: {
+				if (this._isUtc === undefined) {
+					const zoned = this._utcToZoned(0);
+					this._isUtc = zoned.offsetNanoseconds === 0
+						&& !zoned.getTimeZoneTransition("next") && !zoned.getTimeZoneTransition("previous");
+				}
+				return this._isUtc;
+			}
 			/* istanbul ignore next */
 			default:
 				// istanbul ignore next
@@ -300,14 +337,22 @@ export class TimeZone {
 	}
 
 	/**
-	 * Does this zone have Daylight Saving Time at all?
-	 * @throws timezonecomplete.InvalidTimeZoneData if the global time zone data is invalid
+	 * Does this zone have Daylight Saving Time, or did it ever have it in the past?
+	 *
+	 * Temporal does not tell whether an offset is DST, so this is derived from the offset changes: if the clock goes forward and
+	 * then back to the same offset within 10 months, then that is regarded as DST.
+	 * @throws nothing
 	 */
 	public hasDst(): boolean {
 		switch (this._kind) {
 			case TimeZoneKind.Local: return false;
 			case TimeZoneKind.Offset: return false;
-			case TimeZoneKind.Proper: return (TzDatabase.instance().hasDst(this._name));
+			case TimeZoneKind.Proper: {
+				if (this._hasDst === undefined) {
+					this._hasDst = this._calcHasDst();
+				}
+				return this._hasDst;
+			}
 			/* istanbul ignore next */
 			default:
 				// istanbul ignore next
@@ -319,7 +364,6 @@ export class TimeZone {
 	/**
 	 * Calculate timezone offset including DST from a UTC time.
 	 * @return the offset of this time zone with respect to UTC at the given time, in minutes.
-	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
 	 */
 	public offsetForUtc(offsetForUtc: TimeStruct): number;
 	/**
@@ -339,7 +383,6 @@ export class TimeZone {
 	 * @throws timezonecomplete.Argument.Minute for invalid minute
 	 * @throws timezonecomplete.Argument.Second for invalid second
 	 * @throws timezonecomplete.Argument.Milli for invalid milliseconds
-	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
 	 */
 	public offsetForUtc(year?: number, month?: number, day?: number, hour?: number, minute?: number, second?: number, milli?: number): number;
 	public offsetForUtc(
@@ -362,65 +405,7 @@ export class TimeZone {
 				return this._offset;
 			}
 			case TimeZoneKind.Proper: {
-				if (this._dst) {
-					return TzDatabase.instance().totalOffset(this._name, utcTime).minutes();
-				} else {
-					return TzDatabase.instance().standardOffset(this._name, utcTime).minutes();
-				}
-			}
-			/* istanbul ignore next */
-			default:
-				// istanbul ignore next
-				return throwError("Assertion", "unknown time zone kind");
-		}
-	}
-
-	/**
-	 * Calculate timezone standard offset excluding DST from a UTC time.
-	 * @return the standard offset of this time zone with respect to UTC at the given time, in minutes.
-	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
-	 */
-	public standardOffsetForUtc(offsetForUtc: TimeStruct): number;
-	/**
-	 * Calculate timezone standard offset excluding DST from a UTC time.
-	 * @return the standard offset of this time zone with respect to UTC at the given time, in minutes.
-	 * @param year
-	 * @param month 1-12
-	 * @param day
-	 * @param hour
-	 * @param minute
-	 * @param second
-	 * @param milli
-	 * @throws timezonecomplete.Argument.Year for invalid year
-	 * @throws timezonecomplete.Argument.Month for invalid month
-	 * @throws timezonecomplete.Argument.Day for invalid day
-	 * @throws timezonecomplete.Argument.Hour for invalid hour
-	 * @throws timezonecomplete.Argument.Minute for invalid minute
-	 * @throws timezonecomplete.Argument.Second for invalid second
-	 * @throws timezonecomplete.Argument.Milli for invalid milliseconds
-	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
-	 */
-	public standardOffsetForUtc(
-		year?: number, month?: number, day?: number, hour?: number, minute?: number, second?: number, milli?: number
-	): number;
-	public standardOffsetForUtc(
-		a?: TimeStruct | number, month?: number, day?: number, hour?: number, minute?: number, second?: number, milli?: number
-	): number {
-		const utcTime: TimeStruct = (
-			typeof a === "number" ? new TimeStruct({ year: a, month, day, hour, minute, second, milli }) :
-			typeof a === "undefined" ? new TimeStruct({}) :
-			a
-		);
-		switch (this._kind) {
-			case TimeZoneKind.Local: {
-				const date: Date = new Date(Date.UTC(utcTime.components.year, 0, 1, 0));
-				return -1 * date.getTimezoneOffset();
-			}
-			case TimeZoneKind.Offset: {
-				return this._offset;
-			}
-			case TimeZoneKind.Proper: {
-				return TzDatabase.instance().standardOffset(this._name, utcTime).minutes();
+				return this.isUtc() ? 0 : this._utcToZoned(utcTime.unixMillis).offsetNanoseconds / 6e10;
 			}
 			/* istanbul ignore next */
 			default:
@@ -433,7 +418,6 @@ export class TimeZone {
 	 * Calculate timezone offset from a zone-local time (NOT a UTC time).
 	 * @param localTime the local time
 	 * @return the offset of this time zone with respect to UTC at the given time, in minutes.
-	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
 	 */
 	public offsetForZone(localTime: TimeStruct): number;
 	/**
@@ -453,7 +437,6 @@ export class TimeZone {
 	 * @throws timezonecomplete.Argument.Minute for invalid minute
 	 * @throws timezonecomplete.Argument.Second for invalid second
 	 * @throws timezonecomplete.Argument.Milli for invalid milliseconds
-	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
 	 */
 	public offsetForZone(year?: number, month?: number, day?: number, hour?: number, minute?: number, second?: number, milli?: number): number;
 	public offsetForZone(
@@ -476,12 +459,8 @@ export class TimeZone {
 				return this._offset;
 			}
 			case TimeZoneKind.Proper: {
-				// note that TzDatabase normalizes the given date so we don't have to do it
-				if (this._dst) {
-					return TzDatabase.instance().totalOffsetLocal(this._name, localTime).minutes();
-				} else {
-					return TzDatabase.instance().standardOffset(this._name, localTime).minutes();
-				}
+				// note that this normalizes the given date, and takes the first offset if the local time occurs twice
+				return this.isUtc() ? 0 : this._localToZoned(localTime, NormalizeOption.Up).offsetNanoseconds / 6e10;
 			}
 			/* istanbul ignore next */
 			default:
@@ -498,7 +477,6 @@ export class TimeZone {
 	 *
 	 * @param date the date
 	 * @param funcs the set of functions to use: get() or getUTC()
-	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
 	 */
 	public offsetForUtcDate(date: Date, funcs: DateFunctions): number {
 		return this.offsetForUtc(TimeStruct.fromDate(date, funcs));
@@ -512,7 +490,6 @@ export class TimeZone {
 	 *
 	 * @param date the date
 	 * @param funcs the set of functions to use: get() or getUTC()
-	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
 	 */
 	public offsetForZoneDate(date: Date, funcs: DateFunctions): number {
 		return this.offsetForZone(TimeStruct.fromDate(date, funcs));
@@ -520,6 +497,7 @@ export class TimeZone {
 
 	/**
 	 * Zone abbreviation at given UTC timestamp e.g. CEST for Central European Summer Time.
+	 * Use this for display purposes only: the abbreviations come from the JavaScript environment and can differ between environments.
 	 *
 	 * @param year Full year
 	 * @param month Month 1-12 (note this deviates from JavaScript date)
@@ -528,22 +506,22 @@ export class TimeZone {
 	 * @param minute Minute 0-59
 	 * @param second Second 0-59
 	 * @param milli Millisecond 0-999
-	 * @param dstDependent (default true) set to false for a DST-agnostic abbreviation
+	 * @param dstDependent (default true) set to false for a DST-agnostic abbreviation, e.g. "ET" instead of "EST" or "EDT"
 	 *
 	 * @return "local" for local timezone, the offset for an offset zone, or the abbreviation for a proper zone.
-	 * @throws timezonecomplete.NotFound.Zone if zone name not found or a linked zone not found
-	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
+	 *         If there is no abbreviation, then the offset is returned e.g. "UTC+0300", or for a DST-agnostic abbreviation the zone name.
+	 * @throws nothing
 	 */
 	public abbreviationForUtc(
 		year?: number, month?: number, day?: number, hour?: number, minute?: number, second?: number, milli?: number, dstDependent?: boolean
 	): string;
 	/**
 	 * Zone abbreviation at given UTC timestamp e.g. CEST for Central European Summer Time.
+	 * Use this for display purposes only: the abbreviations come from the JavaScript environment and can differ between environments.
 	 *
 	 * @param utcTime
-	 * @param dstDependent
-	 * @throws timezonecomplete.NotFound.Zone if zone name not found or a linked zone not found
-	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
+	 * @param dstDependent (default true) set to false for a DST-agnostic abbreviation, e.g. "ET" instead of "EST" or "EDT"
+	 * @throws nothing
 	 */
 	public abbreviationForUtc(utcTime: TimeStruct, dstDependent?: boolean): string;
 	public abbreviationForUtc(
@@ -566,7 +544,7 @@ export class TimeZone {
 				return this.toString();
 			}
 			case TimeZoneKind.Proper: {
-				return TzDatabase.instance().abbreviation(this._name, utcTime, dstDependent);
+				return this._abbreviation(utcTime, dstDependent);
 			}
 			/* istanbul ignore next */
 			default:
@@ -586,7 +564,6 @@ export class TimeZone {
 	 * @param opt	(optional) Round up or down? Default: up
 	 *
 	 * @returns	unix milliseconds in zone time, normalized.
-	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
 	 */
 	public normalizeZoneTime(localUnixMillis: number, opt?: NormalizeOption): number;
 	/**
@@ -600,20 +577,88 @@ export class TimeZone {
 	 * @param opt	(optional) Round up or down? Default: up
 	 *
 	 * @returns	time struct in zone time, normalized.
-	 * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
 	 */
 	public normalizeZoneTime(localTime: TimeStruct, opt?: NormalizeOption): TimeStruct;
 	public normalizeZoneTime(localTime: TimeStruct | number, opt: NormalizeOption = NormalizeOption.Up): TimeStruct | number {
-		const tzopt: NormalizeOption = (opt === NormalizeOption.Down ? NormalizeOption.Down : NormalizeOption.Up);
-		if (this.kind() === TimeZoneKind.Proper) {
-			if (typeof localTime === "number") {
-				return TzDatabase.instance().normalizeLocal(this._name, new TimeStruct(localTime), tzopt).unixMillis;
-			} else {
-				return TzDatabase.instance().normalizeLocal(this._name, localTime, tzopt);
-			}
-		} else {
+		if (this.kind() !== TimeZoneKind.Proper || this.isUtc()) {
 			return localTime;
 		}
+		const zoned = this._localToZoned(typeof localTime === "number" ? new TimeStruct(localTime) : localTime, opt);
+		const result = new TimeStruct(zoned.epochMilliseconds + zoned.offsetNanoseconds / 1e6);
+		return typeof localTime === "number" ? result.unixMillis : result;
+	}
+
+	/**
+	 * Get a Temporal.ZonedDateTime for a UTC time. Only for TimeZoneKind.Proper.
+	 * @param utcMillis
+	 */
+	private _utcToZoned(utcMillis: number): any {
+		return getTemporal().Instant.fromEpochMilliseconds(utcMillis).toZonedDateTimeISO(this._name);
+	}
+
+	/**
+	 * Get a Temporal.ZonedDateTime for a local time. Only for TimeZoneKind.Proper.
+	 * If the local time occurs twice, this returns the first.
+	 * @param localTime
+	 * @param opt how to handle non-existing local times
+	 */
+	private _localToZoned(localTime: TimeStruct, opt: NormalizeOption): any {
+		const { year, month, day, hour, minute, second, milli } = localTime.components;
+		const temporal = getTemporal();
+		return new temporal.PlainDateTime(year, month, day, hour, minute, second, milli)
+			.toZonedDateTime(this._name, { disambiguation: opt === NormalizeOption.Down ? "earlier" : "compatible" });
+	}
+
+	/**
+	 * Implementation of hasDst() for TimeZoneKind.Proper, without caching
+	 */
+	private _calcHasDst(): boolean {
+		// before the first use of time zones
+		let current = this._utcToZoned(Date.UTC(1800, 0, 1));
+		let offsetBefore: number | undefined; // the offset before `current`
+		while (true) {
+			const next = current.getTimeZoneTransition("next");
+			if (!next) {
+				return false;
+			}
+			if (
+				offsetBefore !== undefined
+				&& current.offsetNanoseconds > offsetBefore
+				&& next.offsetNanoseconds === offsetBefore
+				&& next.epochMilliseconds - current.epochMilliseconds <= MAX_DST_MILLIS
+			) {
+				return true;
+			}
+			offsetBefore = current.offsetNanoseconds;
+			current = next;
+		}
+	}
+
+	/**
+	 * Implementation of abbreviationForUtc() for TimeZoneKind.Proper
+	 */
+	private _abbreviation(utcTime: TimeStruct, dstDependent: boolean): string {
+		if (this.isUtc()) {
+			return "UTC";
+		}
+		const generic = !dstDependent && this.hasDst();
+		for (const locale of ABBREVIATION_LOCALES) {
+			const key = `${generic ? "shortGeneric" : "short"} ${locale}`;
+			if (!this._formatters[key]) {
+				this._formatters[key] = new Intl.DateTimeFormat(
+					locale,
+					// type cast because this TypeScript lib version does not know "shortGeneric" yet
+					{ timeZone: this._name, timeZoneName: generic ? "shortGeneric" : "short" } as Intl.DateTimeFormatOptions
+				);
+			}
+			for (const part of this._formatters[key].formatToParts(utcTime.unixMillis)) {
+				// if the locale has no abbreviation, we get something like "GMT+2" or "Netherlands Time"
+				if (part.type === "timeZoneName" && part.value.match(/^[A-Za-z]{2,5}$/)) {
+					return part.value;
+				}
+			}
+		}
+		return generic ? this._name : "UTC" + TimeZone.offsetToString(this.offsetForUtc(utcTime)).replace(":", "");
 	}
 
 	/**
@@ -622,13 +667,7 @@ export class TimeZone {
 	 * @throws nothing
 	 */
 	public toString(): string {
-		let result = this.name();
-		if (this.kind() === TimeZoneKind.Proper) {
-			if (this.hasDst() && !this.dst()) {
-				result += " without DST";
-			}
-		}
-		return result;
+		return this.name();
 	}
 
 	/**
@@ -690,23 +729,49 @@ export class TimeZone {
 	/**
 	 * Time zone cache.
 	 */
-	private static _cache: { [index: string]: TimeZone } = {};
+	private static _cache: Map<string, TimeZone> = new Map<string, TimeZone>();
 
 	/**
 	 * Find in cache or create zone
 	 * @param name	Time zone name
-	 * @param dst	Adhere to Daylight Saving Time?
-	 * @throws timezonecomplete.NotFound.Zone if the zone doesn't exist in the time zone database
+	 * @throws timezonecomplete.NotFound.Zone if the JavaScript environment doesn't know the zone name
+	 * @throws timezonecomplete.NotFound.Temporal if the JavaScript environment does not support Temporal
 	 */
-	private static _findOrCreate(name: string, dst: boolean): TimeZone {
-		const key = name + (dst ? "_DST" : "_NO-DST");
-		if (key in TimeZone._cache) {
-			return TimeZone._cache[key];
-		} else {
-			const t = new TimeZone(name, dst);
-			TimeZone._cache[key] = t;
-			return t;
+	private static _findOrCreate(name: string): TimeZone {
+		let result = TimeZone._cache.get(name);
+		if (!result) {
+			const normalized = TimeZone._normalizeZoneName(name);
+			result = TimeZone._cache.get(normalized);
+			if (!result) {
+				result = new TimeZone(normalized);
+				TimeZone._cache.set(normalized, result);
+			}
+			TimeZone._cache.set(name, result);
 		}
+		return result;
+	}
+
+	/**
+	 * Checks the name of an IANA time zone and corrects the case. Other types of names are returned unchanged.
+	 * @throws timezonecomplete.NotFound.Zone if the JavaScript environment doesn't know the zone name
+	 * @throws timezonecomplete.NotFound.Temporal if the JavaScript environment does not support Temporal
+	 */
+	private static _normalizeZoneName(name: string): string {
+		if (name === "localtime" || name === "UTC" || name.match(/^[+\-\d]/)) {
+			return name;
+		}
+		const temporal = getTemporal();
+		let id: string | undefined;
+		try {
+			id = temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(name).timeZoneId;
+		} catch {
+			// not found, see below
+		}
+		// Temporal also takes the zone from a date string, e.g. "UTC" for "T1200Z". Do not accept that as a zone name.
+		if (id === undefined || id.toLowerCase() !== name.toLowerCase()) {
+			return throwError("NotFound.Zone", `non-existing time zone name '${name}'`);
+		}
+		return id;
 	}
 
 	/**

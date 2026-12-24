@@ -311,7 +311,6 @@ export class Period {
 	 * @param fromDate the date after which to return the next date
 	 * @return the first date matching the period after fromDate, given in the same zone as the fromDate.
 	 * @throws timezonecomplete.UnawareToAwareConversion if not both fromdate and the reference date are both aware or unaware of time zone
-	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
 	 */
 	public findFirst(fromDate: DateTime): DateTime {
 		assert(
@@ -760,7 +759,6 @@ export class Period {
 	 * @return the last date matching the period before from, given
 	 *         in the same zone as from.
 	 * @throws timezonecomplete.UnawareToAwareConversion if not both `from` and the reference date are both aware or unaware of time zone
-	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
 	 */
 	public findLast(from: DateTime): DateTime {
 		let result = this.findPrev(this.findFirst(from));
@@ -794,7 +792,6 @@ export class Period {
 	 * Checks whether the given date is on a period boundary
 	 * (expensive!)
 	 * @throws timezonecomplete.UnawareToAwareConversion if not both `occurrence` and the reference date are both aware or unaware of time zone
-	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
 	 */
 	public isBoundary(occurrence: DateTime): boolean {
 		if (!occurrence) {
@@ -813,7 +810,6 @@ export class Period {
 	 * and same dst.
 	 * @throws timezonecomplete.UnawareToAwareConversion if not both `other#reference()` and the reference date are both aware or unaware
 	 * of time zone
-	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
 	 */
 	public equals(other: Period): boolean {
 		// note we take the non-normalized _reference because this has an influence on the outcome

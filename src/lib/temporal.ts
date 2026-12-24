@@ -80,7 +80,8 @@ export function getTemporal(): any {
 	if (!temporal) {
 		return throwError(
 			"NotFound.Temporal",
-			"This JavaScript environment does not support Temporal. Install a polyfill and make it available as globalThis.Temporal"
+			"This JavaScript environment does not support Temporal. Use a newer environment (e.g. Node.JS 26), "
+			+ "install a polyfill as globalThis.Temporal, or use timezonecomplete version 5"
 		);
 	}
 	return temporal;

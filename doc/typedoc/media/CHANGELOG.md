@@ -1,6 +1,27 @@
 
 # Changelog
 
+## 6.0.0 (2026-12-24)
+
+Timezonecomplete now uses the standard JavaScript Temporal API for time zones, instead of the tzdata module. See [Migrating from version 5 to version 6](./MIGRATING-V5-TO-V6.md). Version 5 will continue to be supported until 2028.
+
+Breaking changes:
+
+* Needs a JavaScript environment with Temporal: Node.JS 26, Chrome or Edge 144, Firefox 139, Safari 27.3, Deno 2.7 or Bun 1.4, or newer. Otherwise, you need a polyfill.
+* The time zone rules now come from the JavaScript environment. The `tzdata` modules are not used anymore. To update the rules, update your environment.
+* Remove `TzDatabase` and everything that belongs to it: `RuleInfo`, `ZoneInfo`, `Transition`, `RuleType`, `AtType`, `OnType`, `ToType` and `isValidOffsetString()`
+* Remove time zones "without DST". These now throw a `timezonecomplete.NotSupported.WithoutDst` error. `TimeZone#dst()` is also removed.
+* Remove standard offsets: `TimeZone#standardOffsetForUtc()` and `DateTime#standardOffsetDuration()`
+* Time zone abbreviations now come from the JavaScript environment, some are different
+* `TimeZone#hasDst()` is now derived from the offset changes, and is different for a few zones
+
+Other changes:
+
+* Much faster calculations for time zones with DST
+* Time zone names are not case-sensitive anymore
+* Bugfix: formatting a time zone abbreviation (`z` and `v`) could give the wrong abbreviation in the hours around a DST change
+* Add a guide for [migrating from timezonecomplete to Temporal](./MIGRATING-TO-TEMPORAL.md)
+
 ## 5.17.0 (2026-12-24)
 
 * Add conversion from and to the standard JavaScript [Temporal](./OVERVIEW.md#temporal) objects:

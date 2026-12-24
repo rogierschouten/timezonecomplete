@@ -32,7 +32,7 @@ Error documentation can be found in the [API reference](https://rawcdn.githack.c
 There are two kinds of errors that are NOT always documented:
 
 1. `timezonecomplete.Assertion` errors that indicate programming errors in timezonecomplete. If they happen, enter an issue.
-1. `timezonecomplete.InvalidTimeZoneData`. This error indicated that there is a syntax error in the TZ database that was loaded with one of the `tzdata*` NPM packages. This should not happen, unless you manually created your own global time zone data.
+1. `timezonecomplete.NotFound.Temporal`. This error indicates that your JavaScript environment does not support Temporal. See [Temporal support](#temporal-support).
 
 
 ## Enums
@@ -296,8 +296,9 @@ isDuration(duration); // returns true
 ```
 ## TimeZone
 A TimeZone object defines a time zone. This can be a fixed UTC offset (e.g. +01:30), the OS time zone (localtime), or an IANA time zone (e.g. Europe/Amsterdam).
-For an IANA time zone, you can choose whether Daylight Saving Time should be applied or not. Time zone objects are cached - if you ask for the same zone twice you
-may get the very same object back. For this reason, time zone objects are immutable.
+Time zone objects are cached - if you ask for the same zone twice you may get the very same object back. For this reason, time zone objects are immutable.
+
+The rules for IANA time zones come from your JavaScript environment, i.e. from Node.JS or the browser. To get newer rules, update your environment.
 
 ```javascript
 var z;
@@ -315,53 +316,21 @@ z = tc.zone(60); // Fixed offset in minutes: UTC+01:00
 z = tc.zone("-01:30"); // Fixed offset: UTC-01:30
 
 // IANA time zones
-z = tc.zone("Europe/Amsterdam"); // Europe/Amsterdam time zone with DST applied
-z = tc.zone("Europe/Amsterdam", false); // Europe/Amsterdam time zone DST not applied
-
-// Note that the Daylight Saving Time flag is irrelevant for these cases
-z = tc.zone("+01:00", true); // fixed offset has no DST
-z = tc.zone("Etc/UTC", true); // UTC has no DST
-z = tc.zone("localtime", true); // OS settings apply, not the DST flag
+z = tc.zone("Europe/Amsterdam"); // Europe/Amsterdam time zone, applies DST
 
 // Getters
-z = tc.zone("Europe/Amsterdam", false);
+z = tc.zone("Europe/Amsterdam");
 z.name(); // returns "Europe/Amsterdam";
-z.dst(); // The DST flag: returns false
-z.hasDst(); // true: returns whether the IANA zone has DST somewhere, not whether this object has DST
+z.hasDst(); // true: returns whether the zone has DST, or had it in the past
 z.isUtc(); // true if the zone is equivalent to UTC, e.g. an offset of 0, +00:00, or Etc/GMT
 
 // Calculate time zone offsets
 z = tc.zone("Europe/Amsterdam");
-z.offsetForUtc(2014, 1, 1, 12, 59, 59, 0); // offset for a time specified in UTC; returns a Duration object
-z.offsetForZone(2014, 1, 1, 12, 59, 59, 0); // offset for a time specified in Europe/Amsterdam time; returns a Duration object
+z.offsetForUtc(2014, 1, 1, 12, 59, 59, 0); // offset for a time specified in UTC; returns the number of minutes
+z.offsetForZone(2014, 1, 1, 12, 59, 59, 0); // offset for a time specified in Europe/Amsterdam time; returns the number of minutes
 
 // Checking if a variable is an instance of TimeZone
 isTimeZone(z); // returns true
-
-```
-
-## TzDatabase
-The TzDatabase class is a singleton class containing the time zone database. It has methods to query time zone offsets. Also, it provides some aggregate information like 'what is the maximum Daylight Saving Time shift of all zones in the database'
-
-```javascript
-
-// Optional, to use your own subset of the IANA time zone data
-tc.TzDatabase.init(customTimeZoneData);
-
-// TzDatabase is a singleton, get at it using the instance() method
-var db = tc.TzDatabase.instance();
-
-// Get a sorted array of all zone names
-var zoneNames = db.zoneNames();
-
-var duration = db.maxDst(); // maximum DST offet in the database
-
-// Does the zone have daylight saving time
-var bool1 = db.hasDst("Europe/Amsterdam"); // true
-var bool2 = db.hasDst("UTC"); // false
-
-// Next daylight saving time change in unix utc milliseconds
-var unixUtcMillis = db.nextDstChange("Europe/Amsterdam", 1427590799999); // 1427590800000
 
 ```
 
@@ -391,9 +360,6 @@ var utcDate = new tc.DateTime(2014, 1, 1, 13, 59, 59, 0, tc.utc());
 
 // a fully aware time that has Daylight Saving Time
 var amsterdamDate = new tc.DateTime(2014, 1, 1, 13, 59, 59, 0, tc.zone("Europe/Amsterdam"));
-
-// aware time that does NOT apply Daylight Saving Time
-var amsterdamDateNoDst = new tc.DateTime(2014, 1, 1, 13, 59, 59, 0, tc.zone("Europe/Amsterdam", false));
 
 // date from ISO 8601 string
 var amsterdamDateFromString = new tc.DateTime("2014-01-01T13:59:59.000 Europe/Amsterdam");
@@ -473,14 +439,12 @@ amsterdamDate.valueOf(); // same
 amsterdamDate.zone(); // tc.TimeZone.zone("Europe/Amsterdam");
 
 // Zone abbreviation getter (note that zone abbreviation depends on the date,
-// many zones have a different abbreviation during summer time)
+// many zones have a different abbreviation during summer time). Use this for display only: the
+// abbreviations come from the JavaScript environment and can differ between environments
 amsterdamDate.zoneAbbreviation(); // "CET"
 
 // Get the total offset from UTC including DST
 new tc.DateTime("2016-03-31 Europe/Amsterdam").offsetDuration(); // 2 hours
-
-// Get the standard offset from UTC excluding DST
-new tc.DateTime("2016-03-31 Europe/Amsterdam").standardOffsetDuration(); // 1 hour
 
 // Time zone conversion
 var africaDoualaDate = amsterdamDate.toZone("Africa/Douala");
@@ -591,6 +555,8 @@ d5.max(d6); // returns a clone of d6
 
 Newer JavaScript environments have [Temporal](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal), the standard replacement for the Date class. You can convert `DateTime` and `Duration` objects from and to Temporal objects.
 
+To replace timezonecomplete with Temporal, see [Migrating from timezonecomplete to Temporal](./MIGRATING-TO-TEMPORAL.md).
+
 ```javascript
 // an aware DateTime becomes a Temporal.ZonedDateTime
 var zoned = new tc.DateTime("2026-07-01T12:00:00 Europe/Amsterdam").toTemporal(); // 2026-07-01T12:00:00+02:00[Europe/Amsterdam]
@@ -609,13 +575,11 @@ tc.Duration.fromTemporal(Temporal.Duration.from("PT1H30M")); // 90 minutes
 
 ### Temporal support
 
-`toTemporal()` needs a global `Temporal` object. If there is none, it throws a `timezonecomplete.NotFound.Temporal` error. In that case, install a polyfill and make it global, for example:
+Timezonecomplete uses Temporal itself for all IANA time zones, and for `toTemporal()`. If there is no global `Temporal` object, you get a `timezonecomplete.NotFound.Temporal` error. In that case, install a polyfill and make it global, for example:
 
 ```javascript
 globalThis.Temporal = require("temporal-polyfill").Temporal;
 ```
-
-`fromTemporal()` also works without a global `Temporal` object.
 
 In TypeScript, the results have the standard Temporal types if you use TypeScript 6 or higher with `esnext` or `esnext.temporal` in the `lib` compiler option. Otherwise, they are `any`. For a `DateTime`, use `instanceof` to tell the two possible types apart:
 
@@ -628,9 +592,8 @@ if (t instanceof Temporal.ZonedDateTime) {
 
 ### DateTime conversion
 
-* The moment in time always stays the same. However, Temporal uses the time zone data of the JavaScript environment, not the tzdata module. If one is newer than the other, the local time can differ.
+* The moment in time always stays the same.
 * `localtime` becomes the actual time zone of the computer, e.g. `Europe/Amsterdam`. It does not change back to `localtime` when you convert it back.
-* Temporal has no time zones without Daylight Saving Time, like `tc.zone("Europe/Amsterdam", false)`. Converting such a DateTime throws a `timezonecomplete.TemporalConversion` error, unless the zone has no DST anyway. Convert to a fixed offset first: `d.toZone(tc.zone(d.offset())).toTemporal()`.
 * DateTime has a precision of milliseconds, so `fromTemporal()` cuts off microseconds and nanoseconds. It also converts other calendars to the ISO 8601 calendar.
 
 ### Duration conversion

@@ -11,13 +11,10 @@ sourcemapsupport.install({ handleUncaughtExceptions: false });
 import { expect } from "chai";
 
 import {
-	DateTime, days, Duration, hours, milliseconds, minutes, months, seconds, TimeUnit, TimeZone, TzDatabase, years
+	DateFunctions, DateTime, days, Duration, hours, milliseconds, minutes, months, Period, seconds, TimeUnit, TimeZone, years
 } from "../lib/index";
 
 const temporal: any = (globalThis as any).Temporal;
-
-// environments without Temporal can only run the tests for the error handling
-const describeTemporal = temporal ? describe : describe.skip;
 
 function errorName(cb: () => any): string | undefined {
 	try {
@@ -59,10 +56,32 @@ describe("Temporal conversion without Temporal support", (): void => {
 			expect(hours(2).toTemporal()).to.deep.equal({ polyfilled: { hours: 2 } });
 		});
 	});
-	it("fromTemporal() should not need a global Temporal object", (): void => {
+	it("fromTemporal() should not need a global Temporal object for UTC, offsets and unaware dates", (): void => {
+		const zoned = (timeZoneId: string): any => ({ epochMilliseconds: Date.UTC(2026, 6, 1, 10), timeZoneId });
+		const plain = temporal.PlainDateTime.from("2026-07-01T12:00");
 		withGlobalTemporal(undefined, (): void => {
-			const zoned = { epochMilliseconds: Date.UTC(2026, 6, 1, 10), timeZoneId: "Europe/Amsterdam" };
-			expect(DateTime.fromTemporal(zoned).toString()).to.equal("2026-07-01T12:00:00.000 Europe/Amsterdam");
+			expect(DateTime.fromTemporal(zoned("UTC")).toString()).to.equal("2026-07-01T10:00:00.000 UTC");
+			expect(DateTime.fromTemporal(zoned("+02:00")).toString()).to.equal("2026-07-01T12:00:00.000+02:00");
+			expect(DateTime.fromTemporal(plain).toString()).to.equal("2026-07-01T12:00:00.000");
+		});
+	});
+	it("IANA zones should throw a clear error", (): void => {
+		withGlobalTemporal(undefined, (): void => {
+			// note: use a zone that is not in the cache yet
+			expect(errorName(() => TimeZone.zone("Antarctica/Troll"))).to.equal("timezonecomplete.NotFound.Temporal");
+			expect(errorName(() => new DateTime("2026-07-01T12:00:00 Antarctica/Troll"))).to.equal("timezonecomplete.NotFound.Temporal");
+		});
+		expect(TimeZone.zone("Antarctica/Troll").name()).to.equal("Antarctica/Troll");
+	});
+	it("everything else should work", (): void => {
+		withGlobalTemporal(undefined, (): void => {
+			const utc = new DateTime("2026-07-01T12:00:00 UTC");
+			expect(utc.add(days(1)).toString()).to.equal("2026-07-02T12:00:00.000 UTC");
+			expect(utc.toZone(TimeZone.zone("+01:00")).toString()).to.equal("2026-07-01T13:00:00.000+01:00");
+			expect(utc.toZone(TimeZone.local()).unixUtcMillis()).to.equal(utc.unixUtcMillis());
+			expect(new DateTime(new Date(0), DateFunctions.GetUTC, TimeZone.utc()).format("yyyy-MM-dd zzz")).to.equal("1970-01-01 UTC");
+			expect(new Period(utc, hours(5)).findFirst(utc).toString()).to.equal("2026-07-01T17:00:00.000 UTC");
+			expect(DateTime.nowUtc().zone()).to.equal(TimeZone.utc());
 		});
 	});
 });
@@ -87,7 +106,7 @@ describe("Duration.fromTemporal() argument checking", (): void => {
 	});
 });
 
-describeTemporal("DateTime.toTemporal()", (): void => {
+describe("DateTime.toTemporal()", (): void => {
 	it("should convert an unaware date to a PlainDateTime", (): void => {
 		const t = new DateTime("2026-07-01T12:13:14.156").toTemporal();
 		expect(t).to.be.instanceOf(temporal.PlainDateTime);
@@ -121,29 +140,12 @@ describeTemporal("DateTime.toTemporal()", (): void => {
 		expect(new DateTime("1969-12-31T23:59:59.999").toTemporal().toString()).to.equal("1969-12-31T23:59:59.999");
 		expect(new DateTime("1969-12-31T23:59:59.999 UTC").toTemporal().epochMilliseconds).to.equal(-1);
 	});
-	it("should throw for zones without DST", (): void => {
-		expect(errorName(() => new DateTime("2026-07-01T12:00:00 Europe/Amsterdam without DST").toTemporal()))
-			.to.equal("timezonecomplete.TemporalConversion");
-	});
-	it("should ignore 'without DST' if the zone has no DST", (): void => {
-		const d = new DateTime(2026, 7, 1, 12, 0, 0, 0, TimeZone.zone("Etc/GMT-3", false));
-		expect(d.toTemporal().toString()).to.equal("2026-07-01T12:00:00+03:00[Etc/GMT-3]");
-	});
-	it("should throw a named error if Temporal does not know the zone", (): void => {
-		withGlobalTemporal({
-			Instant: {
-				fromEpochMilliseconds: (): any => ({
-					toZonedDateTimeISO: (): any => { throw new RangeError("unknown zone"); }
-				})
-			}
-		}, (): void => {
-			expect(errorName(() => new DateTime("2026-07-01T12:00:00 Europe/Amsterdam").toTemporal()))
-				.to.equal("timezonecomplete.TemporalConversion");
-		});
+	it("should throw a named error for dates that Temporal does not support", (): void => {
+		expect(errorName(() => new DateTime(300000, 1, 1).toTemporal())).to.equal("timezonecomplete.TemporalConversion");
 	});
 });
 
-describeTemporal("DateTime.fromTemporal()", (): void => {
+describe("DateTime.fromTemporal()", (): void => {
 	it("should convert a PlainDateTime to an unaware date", (): void => {
 		const d = DateTime.fromTemporal(temporal.PlainDateTime.from("2026-07-01T12:13:14.156"));
 		expect(d.zone()).to.equal(undefined);
@@ -193,25 +195,17 @@ describeTemporal("DateTime.fromTemporal()", (): void => {
 	for (const iso of ["1950-01-01T00:00:00.001Z", "2026-01-01T00:00:00Z", "2026-07-01T00:00:00Z"]) {
 		it(`should give the same date after a round trip, for all zones at ${iso}`, (): void => {
 			let count = 0;
-			for (const name of TzDatabase.instance().zoneNames()) {
-				let known = true;
-				try {
-					temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(name);
-				} catch {
-					known = false; // the JavaScript environment may have other time zone data
-				}
-				if (known) {
-					const d = new DateTime(iso).toZone(TimeZone.zone(name));
-					expect(DateTime.fromTemporal(d.toTemporal()).identical(d)).to.equal(true, name);
-					++count;
-				}
+			for (const name of (Intl as any).supportedValuesOf("timeZone")) {
+				const d = new DateTime(iso).toZone(TimeZone.zone(name));
+				expect(DateTime.fromTemporal(d.toTemporal()).identical(d)).to.equal(true, name);
+				++count;
 			}
 			expect(count).to.be.greaterThan(400);
-		}).timeout(20000); // calculates the transitions of all zones, which is slow in some browsers
+		});
 	}
 });
 
-describeTemporal("Duration.toTemporal()", (): void => {
+describe("Duration.toTemporal()", (): void => {
 	it("should keep the unit of whole amounts", (): void => {
 		expect(milliseconds(1500).toTemporal().milliseconds).to.equal(1500);
 		expect(seconds(90).toTemporal().seconds).to.equal(90);
@@ -252,7 +246,7 @@ describeTemporal("Duration.toTemporal()", (): void => {
 	});
 });
 
-describeTemporal("Duration.fromTemporal()", (): void => {
+describe("Duration.fromTemporal()", (): void => {
 	function convert(s: string): string {
 		return Duration.fromTemporal(temporal.Duration.from(s)).toString();
 	}

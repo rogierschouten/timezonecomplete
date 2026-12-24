@@ -25,7 +25,6 @@ import { Token, tokenize, TokenType } from "./token";
  * @param locale Other format options such as month names
  * @return string
  * @throws timezonecomplete.Argument.FormatString for invalid format pattern
- * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
  */
 export function format(
 	dateTime: TimeStruct,
@@ -476,7 +475,7 @@ function _formatSecond(dateTime: TimeStruct, token: Token): string {
  * @param zone The timezone currentTime is in
  * @param token The token passed
  * @return string
- * @throws timezonecomplete.InvalidTimeZoneData if values in the time zone database are invalid
+ * @throws nothing
  */
 function _formatZone(currentTime: TimeStruct, utcTime: TimeStruct, zone: TimeZone | undefined, token: Token): string {
 	if (!zone) {
@@ -537,7 +536,7 @@ function _formatZone(currentTime: TimeStruct, utcTime: TimeStruct, zone: TimeZon
 				case 1:
 				case 2:
 				case 3:
-					return zone.abbreviationForUtc(currentTime, true);
+					return zone.abbreviationForUtc(utcTime, true);
 				case 4:
 					return zone.toString();
 				/* istanbul ignore next */
@@ -548,7 +547,7 @@ function _formatZone(currentTime: TimeStruct, utcTime: TimeStruct, zone: TimeZon
 			}
 		case "v":
 			if (token.length === 1) {
-				return zone.abbreviationForUtc(currentTime, false);
+				return zone.abbreviationForUtc(utcTime, false);
 			} else {
 				return zone.toString();
 			}

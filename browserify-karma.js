@@ -25,6 +25,5 @@ browserify({
     extensions: ['.js', '.json'],
     debug: true
 })
-.require('tzdata/timezone-data.json', {expose: 'tzdata'})
 .bundle()
 .pipe(outfile);

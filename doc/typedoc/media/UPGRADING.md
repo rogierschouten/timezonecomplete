@@ -1,6 +1,9 @@
 
 # Upgrade Instructions
 
+## Upgrading from version 5 to version 6
+
+See [Migrating from version 5 to version 6](./MIGRATING-V5-TO-V6.md).
 
 ## Upgrading from version 4 to version 5
 

@@ -1,5 +1,26 @@
 # TimezoneComplete
 
+## What's new in version 6
+
+Version 6 uses [Temporal](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal), the date/time API that is built into newer JavaScript environments, for its time zone calculations. This means:
+
+* **No time zone data to install.** The `tzdata` modules are no longer needed, and there is nothing to configure for browser bundles.
+* **Much faster** for time zones with Daylight Saving Time: for example, converting from UTC to Europe/Amsterdam is about 40 times faster.
+* **Some functions are gone**: `TzDatabase`, standard offsets, and time zones "without DST".
+
+Please check these limitations before you upgrade:
+
+* **You need a recent JavaScript environment**: Node.JS 26, Chrome or Edge 144, Firefox 139, Safari 27.3, Deno 2.7 or Bun 1.4, or newer. For older versions, you need a [polyfill](#polyfill).
+* **The time zone rules are as old as your JavaScript environment.** They come with Node.JS or the browser, and you can only update them by updating that. This can take a while: Node.JS 26.15.1 of December 2026 still has the 2026a rules, although 2026f was available. For example, it has the wrong time for Vancouver from November 2026. Use `node -p process.versions.tz` to see which version you have.
+* **Different environments can give different answers**, for example your server and the browsers of your users, if they have different versions of the time zone rules.
+
+**If this is a problem for you, stay on version 5.** It has its own time zone data that you can update separately, and it also works in older environments. Version 5 will continue to be supported until April 2028. Install it with `npm install timezonecomplete@5`.
+
+Migration guides:
+
+* [Migrating from version 5 to version 6](./doc/MIGRATING-V5-TO-V6.md)
+* [Migrating from timezonecomplete to Temporal](./doc/MIGRATING-TO-TEMPORAL.md), if you want to use Temporal directly instead of timezonecomplete
+
 ## Synopsis
 
 TimezoneComplete is a library of date/time utilities, all of which are aware of time zones and daylight saving time. It provides for calculating with Durations (amount of UTC milliseconds) and with Periods (regular intervals in some timezone's time, which might be irregular in UTC). It has aware DateTimes (with timezone) and unaware DateTimes (without timezone) and you are prevented from mixing the two in calculations.
@@ -8,11 +29,11 @@ TimezoneComplete is a library of date/time utilities, all of which are aware of 
 ## Difference with timezone-js, Moment.js and other Date libraries
 
 Other libraries are great, we had different requirements. The main thing for us was that calculations should be stable and predictable, especially around DST change moments.
-Above all, it should give the same answers across platforms. At the time we started this, none of the other libraries showed this level of predictability.
+At the time we started this, none of the other libraries showed this level of predictability.
 
 Try for example to convert some edge case timestamps back and forth between local and UTC or keep adding one hour to a timestamp through daylight saving time changes.
 
-* Consistent behaviour across platforms and with different TZ environment variable settings
+* Consistent behaviour across platforms and with different TZ environment variable settings, given the same version of the time zone rules
 * Correct time zone conversions back and forth
 * Correct Daylight Saving Time handling with predictable behavior for non-existing hours during DST changes
 * Feature-rich:
@@ -29,114 +50,47 @@ Try for example to convert some edge case timestamps back and forth between loca
 * Timezonecomplete is written in TypeScript and typings are included
 
 
-## New in Version 5
-
-The TZ data is now installed as a separate NPM module [tzdata](https://npmjs.com/package/tzdata). For browser use, the data is NOT automatically included anymore, to allow you to choose a subset of the data to optimize your bundle.
-
-Separating the TZ data from timezonecomplete has three advantages:
-1. The data becomes useful to other modules than just timezonecomplete
-1. By choosing for e.g. 'tzdata-northamerica', you can install just the time zones you need, which is handy for browser use (smaller footprint).
-1. The upgrades to the TZ data become independent of changes to timezonecomplete. That means you do not have to upgrade to the latest timezonecomplete version to get the latest TZ data.
-
-See the [Upgrade Instructions](./doc/UPGRADING.md).
-
 ## Documentation
 
 * [Overview of features](./doc/OVERVIEW.md)
 * [API Reference](https://rawcdn.githack.com/rogierschouten/timezonecomplete/master/doc/typedoc/index.html)
 * [Formatting and Parsing](./doc/LDML.md)
 * [Changelog](./doc/CHANGELOG.md)
-* [Upgrade Instructions](./doc/UPGRADING.md)
+* [Migrating from version 5 to version 6](./doc/MIGRATING-V5-TO-V6.md)
+* [Migrating from timezonecomplete to Temporal](./doc/MIGRATING-TO-TEMPORAL.md)
+* [Upgrade instructions for older versions](./doc/UPGRADING.md)
 * [FAQ](./doc/FAQ.md)
 
 ## Usage
-
-### Node.JS
-
-In Node.JS, timezonecomplete automatically has all time zone data.
 
 Install using:
 ```
 npm install timezonecomplete
 ```
 
-Then require the timezonecomplete module in your code. Timezonecomplete will automatically find any installed tzdata modules:
+Then require the timezonecomplete module in your code:
 
 ```javascript
 var tc = require("timezonecomplete");
 ```
 
-### Browserify
+This works in Node.JS, and in browsers if you use a bundler such as Webpack or Browserify.
 
-If you use browserify, There are two options:
-1. Require the .json files in your code and pass them to TzDatabase.init() before using any timezonecomplete functionality.
-1. Include the tzdata .json files manually using browserify.require()
+### Polyfill
 
-Option 1:
-```
-// browserify will pick these up. You may need to set the 'extensions' option of browserify to include .json files
-// NOTE in TypeScript, also use 'const' NOT 'import'!
-const northamerica = require('tzdata-northamerica');
-const etcetera = require('tzdata-etcetera');
-const tc = require('timezonecomplete');
-
-// Do this before creating e.g. tc.DateTime objects.
-// In this example we use only part of the timezone database to reduce bundle size.
-// Note you could whittle down the zones and rules further if you like by e.g. excluding rules pre-1990.
-// That's at your own risk though
-tc.TzDatabase.init([northamerica, etcetera]);
-```
-
-Option 2:
-```
-// Manual browserifying ambient JSON data
-var fs = require('fs');
-var glob = require('glob');
-var browserify  = require('browserify');
-browserify({
-    entries: glob.sync('./src/*.js'),
-    extensions: ['.js', '.json'], // needed to include the tzdata modules
-    debug: true
-})
-.require('./node_modules/tzdata/timezone-data.json', {expose: 'tzdata'}) // add 'tzdata' and make it available globally under its own name
-.bundle()
-.pipe(fs.createWriteStream('./dist/bundle.js'));
-```
-
-### Webpack
-
-Use a >=2.x (beta) version of webpack, to avoid warnings. Then, use a plugin in your webpack configuration to load the time zone data you need.
+If your JavaScript environment does not have Temporal, install a polyfill such as [temporal-polyfill](https://www.npmjs.com/package/temporal-polyfill). Make it global before you use any time zones:
 
 ```javascript
-  plugins: [
-    new webpack.ContextReplacementPlugin(
-      /[\/\\]node_modules[\/\\]timezonecomplete[\/\\]/,
-      path.resolve("tz-database-context"),
-      {
-        "tzdata-backward-utc": "tzdata-backward-utc",
-        "tzdata-etcetera": "tzdata-etcetera",
-        "tzdata-europe": "tzdata-europe"
-      }
-    )
-  ]
+if (!globalThis.Temporal) {
+    globalThis.Temporal = require("temporal-polyfill").Temporal;
+}
 ```
 
-To install a beta version of webpack, first, look up the latest unstable version using:
-
-```
-npm show webpack versions --json
-```
-
-Then, install the specific version by specifying it behind an @-sign (in this example 2.2.0-rc3) like this:
-
-```
-npm install --save-dev webpack@2.2.0-rc.3
-```
+Without Temporal, you get a `timezonecomplete.NotFound.Temporal` error when you use an IANA time zone such as Europe/Amsterdam. UTC, fixed offsets, local time and dates without a time zone do work.
 
 ### Browser, stand-alone
 
 Timezonecomplete comes with a [bundle](./dist/timezonecomplete.js) and a [minified bundle](./dist/timezonecomplete.min.js). Both are UMD (isomorphic) modules.
-Next to these bundles, you also need one or more of the bundles from the tzdata modules listed above.
 
 You can find examples of using timezonecomplete in a browser in the [examples](https://github.com/rogierschouten/timezonecomplete/tree/master/examples) directory, both using Require.JS and ambient.
 
@@ -146,7 +100,6 @@ You can find examples of using timezonecomplete in a browser in the [examples](h
 <head>
   <meta charset="utf-8">
   <title>Timezonecomplete Browser Example</title>
-  <script src="./tzdata.js"></script>
   <script src="./timezonecomplete.min.js"></script>
   <script>
     function doIt() {

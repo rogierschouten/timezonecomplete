@@ -155,14 +155,14 @@ The table below shows the format patterns and whether timezonecomplete supports 
 |  | SSS | 345 | yes | yes | Fractional Second (numeric), three digits (i.e. milliseconds). Use ss.SSS for displaying seconds.milliseconds |
 |  | SSS+ | 34500 | yes | partly | Timezonecomplete does not store sub-millisecond values so values are truncated |
 |  | A+ | 69540000 | yes | yes | Milliseconds in day (numeric) |
-| zone | z..zzz | PDT | yes | - | The short specific non-location format |
+| zone | z..zzz | PDT | yes | - | The short specific non-location format. See below. |
 |  | zzzz | Pacific Daylight Time | - | - | The long specific non-location format.  |
 |  | Z..ZZZ | -0800 | yes | yes | The ISO8601 basic format with hours, minutes and optional seconds fields |
 |  | ZZZZ | GMT-08:00 | yes | yes | The long localized GMT format. This is equivalent to the "OOOO" specifier. |
 |  | ZZZZZ | Z, -08:00, -07:52:13 | - | - | The ISO8601 extended format with hours, minutes and optional seconds fields. The ISO8601 UTC indicator "Z" is used when local time offset is 0. |
 |  | O | GMT-8 | yes | yes | The short localized GMT format. |
 |  | OOOO | GMT-08:00 | yes | yes | The long localized GMT format |
-|  | v | PT | - | - | The short generic non-location format. |
+|  | v | PT | yes | - | The short generic non-location format. See below. |
 |  | vvvv | Pacific Time | - | - | The long generic non-location format. |
 |  | V | uslax | - | - | deprecated |
 |  | VV | America/Los_Angeles | yes | yes | The long time zone ID. |
@@ -178,3 +178,5 @@ The table below shows the format patterns and whether timezonecomplete supports 
 |  | xxx | -08:00 | yes | yes | The ISO8601 extended format with hours and minutes fields. |
 |  | xxxx | -0800, -075258 | - | - | The ISO8601 basic format with hours, minutes and optional seconds fields. |
 |  | xxxxx | -0800, -07:52:58 | - | - | The ISO8601 extended format with hours, minutes and optional seconds fields |
+
+The abbreviations for `z` and `v` come from your JavaScript environment. Use them for display only, because they can differ between environments. If there is no abbreviation, `z` gives the offset, e.g. `UTC+0300`, and `v` gives the name of the time zone.

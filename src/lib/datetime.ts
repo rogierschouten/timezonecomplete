@@ -10,7 +10,7 @@ import assert from "./assert";
 import * as basics from "./basics";
 import { TimeStruct, TimeUnit, WeekDay } from "./basics";
 import { Duration } from "./duration";
-import { convertError, error, errorIs, throwError } from "./error";
+import { convertError, error, throwError } from "./error";
 import * as format from "./format";
 import { DateFunctions } from "./javascript";
 import { PartialLocale } from "./locale";
@@ -21,8 +21,7 @@ import {
 	TemporalZonedDateTime, TemporalZonedDateTimeLike
 } from "./temporal";
 import { RealTimeSource, TimeSource } from "./timesource";
-import { TimeZone, TimeZoneKind } from "./timezone";
-import { NormalizeOption } from "./tz-database";
+import { NormalizeOption, TimeZone, TimeZoneKind } from "./timezone";
 
 /**
  * Current date+time in local time
@@ -34,7 +33,7 @@ export function nowLocal(): DateTime {
 
 /**
  * Current date+time in UTC time
- * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
+ * @throws nothing
  */
 export function nowUtc(): DateTime {
 	return DateTime.nowUtc();
@@ -43,7 +42,7 @@ export function nowUtc(): DateTime {
 /**
  * Current date+time in the given time zone
  * @param timeZone	The desired time zone (optional, defaults to UTC).
- * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
+ * @throws nothing
  */
 export function now(timeZone: TimeZone | undefined | null = TimeZone.utc()): DateTime {
 	return DateTime.now(timeZone);
@@ -155,7 +154,7 @@ export class DateTime {
 
 	/**
 	 * Current date+time in UTC time
-	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
+	 * @throws nothing
 	 */
 	public static nowUtc(): DateTime {
 		return new DateTime(DateTime.timeSource.now(), DateFunctions.GetUTC, TimeZone.utc());
@@ -164,7 +163,7 @@ export class DateTime {
 	/**
 	 * Current date+time in the given time zone
 	 * @param timeZone	The desired time zone (optional, defaults to UTC).
-	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
+	 * @throws nothing
 	 */
 	public static now(timeZone: TimeZone | null | undefined = TimeZone.utc()): DateTime {
 		return new DateTime(DateTime.timeSource.now(), DateFunctions.GetUTC, TimeZone.utc()).toZone(timeZone);
@@ -192,12 +191,13 @@ export class DateTime {
 	 * - a `Temporal.PlainDateTime` gives an unaware DateTime with the same date and time
 	 *
 	 * Microseconds and nanoseconds are cut off, and the result always uses the ISO 8601 calendar.
-	 * Objects from a Temporal polyfill are accepted too, even if there is no global Temporal object.
+	 * Objects from a Temporal polyfill are accepted too.
 	 *
 	 * @param value the Temporal object
 	 * @returns a DateTime
 	 * @throws timezonecomplete.Argument.Value if value is not a Temporal.ZonedDateTime or Temporal.PlainDateTime
-	 * @throws timezonecomplete.NotFound.Zone if the time zone doesn't exist in the time zone database
+	 * @throws timezonecomplete.NotFound.Zone if the JavaScript environment doesn't know the time zone
+	 * @throws timezonecomplete.NotFound.Temporal for an IANA time zone, if there is no global Temporal object
 	 */
 	public static fromTemporal(value: TemporalZonedDateTimeLike | TemporalPlainDateTimeLike): DateTime {
 		if (isTemporalZonedDateTimeLike(value)) {
@@ -217,7 +217,7 @@ export class DateTime {
 	 * E.g. 2015-02-29 returns false (not a leap year)
 	 * and 2015-03-29T02:30:00 returns false (daylight saving time missing hour)
 	 * and 2015-04-31 returns false (April has 30 days).
-	 * By default, pre-1970 dates also return false since the time zone database does not contain accurate info
+	 * By default, pre-1970 dates also return false since time zone data does not contain accurate info
 	 * before that. You can change that with the allowPre1970 flag.
 	 *
 	 * @param allowPre1970 (optional, default false): return true for pre-1970 dates
@@ -516,7 +516,8 @@ export class DateTime {
 
 	/**
 	 * Zone name abbreviation at this time
-	 * @param dstDependent (default true) set to false for a DST-agnostic abbreviation
+	 * Use this for display purposes only: the abbreviations come from the JavaScript environment and can differ between environments.
+	 * @param dstDependent (default true) set to false for a DST-agnostic abbreviation, e.g. "ET" instead of "EST" or "EDT"
 	 * @return The abbreviation
 	 * @throws nothing
 	 */
@@ -542,17 +543,6 @@ export class DateTime {
 	 */
 	public offsetDuration(): Duration {
 		return Duration.milliseconds(Math.round(this.zoneDate.unixMillis - this.utcDate.unixMillis));
-	}
-
-	/**
-	 * @return the standard offset WITHOUT DST w.r.t. UTC as a Duration.
-	 * @throws nothing
-	 */
-	public standardOffsetDuration(): Duration {
-		if (this._zone) {
-			return Duration.minutes(this._zone.standardOffsetForUtc(this.utcDate));
-		}
-		return Duration.minutes(0);
 	}
 
 	/**
@@ -875,15 +865,11 @@ export class DateTime {
 	 *   For the "localtime" zone, that is the current time zone of the computer.
 	 * - an unaware DateTime gives a `Temporal.PlainDateTime` with the same date and time
 	 *
-	 * Temporal uses the time zone data of the JavaScript environment instead of the tzdata module. If these are different
-	 * versions, the moment in time is still the same but the local time may differ.
-	 *
 	 * Needs a global Temporal object: either a JavaScript environment that supports it, or a polyfill.
 	 *
 	 * @returns a `Temporal.ZonedDateTime` or a `Temporal.PlainDateTime`
 	 * @throws timezonecomplete.NotFound.Temporal if there is no global Temporal object
-	 * @throws timezonecomplete.TemporalConversion if Temporal does not support the time zone or the date. This includes
-	 *         zones "without DST", unless the zone has no DST anyway.
+	 * @throws timezonecomplete.TemporalConversion if Temporal does not support the date
 	 */
 	public toTemporal(): TemporalZonedDateTime | TemporalPlainDateTime {
 		const temporal = getTemporal();
@@ -893,11 +879,6 @@ export class DateTime {
 				this.year(), this.month(), this.day(), this.hour(), this.minute(), this.second(), this.millisecond()
 			));
 		}
-		assert(
-			zone.kind() !== TimeZoneKind.Proper || zone.dst() || !zone.hasDst(), "TemporalConversion",
-			`DateTime.toTemporal(): Temporal does not support time zones without DST: '${zone.toString()}'. `
-			+ "Convert to a zone with a fixed offset first"
-		);
 		return convertError("TemporalConversion", () => {
 			// note: not Temporal.Now.timeZoneId() because that can return "Etc/Unknown", which Temporal does not accept
 			const zoneId = zone.kind() === TimeZoneKind.Local ? temporal.Now.zonedDateTimeISO().timeZoneId : zone.name();
@@ -949,7 +930,7 @@ export class DateTime {
 	/**
 	 * Add a time duration relative to UTC. Returns a new DateTime
 	 * @return this + duration
-	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
+	 * @throws nothing
 	 */
 	public add(duration: Duration): DateTime;
 	/**
@@ -968,7 +949,6 @@ export class DateTime {
 	 * time fields may shift.
 	 * @throws Argument.Amount if amount is not a finite number or if you're trying to add a non-integer amount of years or months
 	 * @throws Argument.Unit for invalid time unit
-	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
 	 */
 	public add(amount: number, unit: TimeUnit): DateTime;
 	/**
@@ -1118,14 +1098,13 @@ export class DateTime {
 
 	/**
 	 * Same as add(-1*duration); Returns a new DateTime
-	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
+	 * @throws nothing
 	 */
 	public sub(duration: Duration): DateTime;
 	/**
 	 * Same as add(-1*amount, unit); Returns a new DateTime
 	 * @throws Argument.Amount if amount is not a finite number or if you're trying to add a non-integer amount of years or months
 	 * @throws Argument.Unit for invalid time unit
-	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
 	 */
 	public sub(amount: number, unit: TimeUnit): DateTime;
 	public sub(a1: number | Duration, unit?: TimeUnit): DateTime {
@@ -1287,7 +1266,7 @@ export class DateTime {
 	 * Convert to UTC and then return ISO string ending in 'Z'. This is equivalent to Date#toISOString()
 	 * e.g. "2014-01-01T23:15:33 Europe/Amsterdam" becomes "2014-01-01T22:15:33Z".
 	 * Unaware dates are assumed to be in UTC
-	 * @throws timezonecomplete.NotFound.Zone if the UTC time zone doesn't exist in the time zone database
+	 * @throws nothing
 	 */
 	public toUtcIsoString(): string {
 		if (this._zone) {
@@ -1322,14 +1301,7 @@ export class DateTime {
 	 */
 	public static parse(s: string, format: string, zone?: TimeZone, locale?: PartialLocale, allowTrailing?: boolean): DateTime {
 		const parsed = parseFuncs.parse(s, format, zone, allowTrailing || false, locale);
-		try {
-			return new DateTime(parsed.time, parsed.zone);
-		} catch (e: any) {
-			if (!errorIs(e, "InvalidTimeZoneData")) {
-				e = error("ParseError", e.message);
-			}
-			throw e;
-		}
+		return convertError("ParseError", () => new DateTime(parsed.time, parsed.zone));
 	}
 
 	/**
@@ -1423,7 +1395,6 @@ function isTimeZone(a: any): a is TimeZone {
 		if (
 			typeof a.normalizeZoneTime === "function"
 			&& typeof a.abbreviationForUtc === "function"
-			&& typeof a.standardOffsetForUtc === "function"
 			&& typeof a.identical === "function"
 			&& typeof a.equals === "function"
 			&& typeof a.kind === "function"

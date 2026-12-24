@@ -21,6 +21,3 @@ export {
 } from "./temporal";
 export * from "./timesource";
 export * from "./timezone";
-export {
-	AtType, isValidOffsetString, NormalizeOption, RuleInfo, RuleType, OnType, ToType, Transition, TzDatabase, ZoneInfo
-} from "./tz-database";

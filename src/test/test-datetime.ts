@@ -317,17 +317,18 @@ describe("DateTime", (): void => {
 			expect(d.zone()).to.equal(TimeZone.zone("Europe/Amsterdam"));
 			expect(d.offset()).to.equal(120);
 		});
-		it("should parse IANA time zone without DST", (): void => {
-			const d = new DateTime("2014-05-06T07:08:09.010 Europe/Amsterdam without DST");
-			expect(d.year()).to.equal(2014);
-			expect(d.month()).to.equal(5);
-			expect(d.day()).to.equal(6);
-			expect(d.hour()).to.equal(7);
-			expect(d.minute()).to.equal(8);
-			expect(d.second()).to.equal(9);
-			expect(d.millisecond()).to.equal(10);
-			expect(d.zone()).to.equal(TimeZone.zone("Europe/Amsterdam", false));
-			expect(d.offset()).to.equal(60);
+		it("should throw for an IANA time zone without DST", (): void => {
+			let name: string | undefined;
+			try {
+				const d = new DateTime("2014-05-06T07:08:09.010 Europe/Amsterdam without DST");
+				d.year();
+			} catch (e: any) {
+				name = e.name;
+			}
+			expect(name).to.equal("timezonecomplete.NotSupported.WithoutDst");
+		});
+		it("should accept 'without DST' for an IANA time zone that has no DST anyway", (): void => {
+			expect(new DateTime("2014-05-06T07:08:09.010 Etc/GMT-3 without DST").toString()).to.equal("2014-05-06T07:08:09.010 Etc/GMT-3");
 		});
 		it("should take care of whitespace", (): void => {
 			const d = new DateTime(" \n\t2014-05-06T07:08:09.010 Europe/Amsterdam \n\t");
@@ -1713,14 +1714,21 @@ describe("DateTime", (): void => {
 			expect(d.zoneAbbreviation()).to.equal("");
 		});
 		it("should return the zone abbrev for aware date", (): void => {
-			// note already tested in test-tz-database
 			const d = new DateTime(2014, 5, 26, 0, 30, 0, 0, TimeZone.zone("Europe/Amsterdam"));
 			expect(d.zoneAbbreviation()).to.equal("CEST");
 		});
 		it("should allow to remove the DST flag", (): void => {
-			// note already tested in test-tz-database
 			const d = new DateTime(2014, 5, 26, 0, 30, 0, 0, TimeZone.zone("Europe/Amsterdam"));
 			expect(d.zoneAbbreviation(false)).to.equal("CET"); // instead of CEST
+		});
+		it("should use the moment in time, not the local time", (): void => {
+			// one minute after the end of DST, the clock went back from 03:00 to 02:00
+			const d = new DateTime("2014-10-26T01:01:00Z").toZone(TimeZone.zone("Europe/Amsterdam"));
+			expect(d.zoneAbbreviation()).to.equal("CET");
+			expect(d.format("HH:mm zzz")).to.equal("02:01 CET");
+			// one minute before the start of DST
+			const e = new DateTime("2014-03-30T00:59:00Z").toZone(TimeZone.zone("Europe/Amsterdam"));
+			expect(e.format("HH:mm zzz")).to.equal("01:59 CET");
 		});
 	});
 
@@ -1780,21 +1788,6 @@ describe("DateTime", (): void => {
 		});
 		it("should return total offset for aware dates", (): void => {
 			expect(new DateTime("2016-03-31 Europe/Amsterdam").offsetDuration().hours()).to.equal(2);
-		});
-		it("should return standard offset for aware dates without DST", (): void => {
-			expect(new DateTime("2016-03-31 Europe/Amsterdam without DST").offsetDuration().hours()).to.equal(1);
-		});
-	});
-
-	describe("standardOffsetDuration()", (): void => {
-		it("should return 0 for naive dates", (): void => {
-			expect(new DateTime("2016-03-31").standardOffsetDuration().milliseconds()).to.equal(0);
-		});
-		it("should return standard offset for aware dates", (): void => {
-			expect(new DateTime("2016-03-31 Europe/Amsterdam").standardOffsetDuration().hours()).to.equal(1);
-		});
-		it("should return standard offset for aware dates without DST", (): void => {
-			expect(new DateTime("2016-03-31 Europe/Amsterdam without DST").standardOffsetDuration().hours()).to.equal(1);
 		});
 	});
 

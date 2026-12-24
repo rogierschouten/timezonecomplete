@@ -1,12 +1,11 @@
 require.config({
     baseUrl: '.',
     paths: {
-        timezonecomplete: 'timezonecomplete',
-        tzdata: 'tzdata'
+        timezonecomplete: 'timezonecomplete'
     }
 });
 
-require(['timezonecomplete', 'tzdata'], function(tc) {
+require(['timezonecomplete'], function(tc) {
 	var utc = tc.nowUtc();
 	var local = utc.toZone(tc.zone('localtime'));
 	var diff = local.toZone(null).diff(utc.toZone(null));

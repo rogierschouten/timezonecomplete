@@ -1,7 +1,7 @@
 # FAQ
 
 ### What time zone names can I use?
-See https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+See https://en.wikipedia.org/wiki/List_of_tz_database_time_zones. The names that you can use depend on your JavaScript environment. `Intl.supportedValuesOf("timeZone")` gives a list of names, without most aliases such as `US/Eastern`. You can use the aliases as well.
 
 ### How do I convert a DateTime object to a JavaScript Date object?
 Use new Date(myDateTime.unixUtcMillis()).
@@ -31,7 +31,12 @@ var datetime2 = new tc.DateTime(jsDate2, tc.DateFunctions.GetUTC, tc.zone("Ameri
 ```
 
 ### How do I convert from and to Temporal?
-Use the `toTemporal()` and `fromTemporal()` methods of `DateTime` and `Duration`. See [Temporal](./OVERVIEW.md#temporal).
+Use the `toTemporal()` and `fromTemporal()` methods of `DateTime` and `Duration`. See [Temporal](./OVERVIEW.md#temporal). To replace timezonecomplete completely, see [Migrating from timezonecomplete to Temporal](./MIGRATING-TO-TEMPORAL.md).
+
+### A time zone recently changed its rules, but I get the old time. How do I fix that?
+Timezonecomplete uses the time zone rules of your JavaScript environment. Update Node.JS or your browser. In Node.JS, `node -p process.versions.tz` gives the version of the rules.
+
+If there is no update yet and you cannot wait for it, use timezonecomplete version 5. That version uses the `tzdata` module, which you can update separately.
 
 ### Dates in GMT+5 zone are five hours behind GMT instead of ahead
 
@@ -72,12 +77,3 @@ If you need different week numbers, please submit an issue or a pull request.
 ### Does timezonecomplete handle leap seconds?
 
 Currently not. This is because most platforms don't, especially when converting from and to unix timestamps. If we were to introduce leap seconds, you would have to keep very close track of which of your unix timestamps are adjusted for leap seconds and which aren't. We do plan to add support in some form though.
-
-## Current TZ database version:
-
-The TZ data is no longer installed with this module. You need to install the 'tzdata' module (or one of the more light-weight tzdata-* modules) manually next to timezonecomplete.
-
-Separating the TZ data from timezonecomplete has three advantages:
-# The data becomes useful to other modules than just timezonecomplete
-# By choosing for e.g. 'tzdata-northamerica', you can install just the time zones you need, which is especially handy for browser use (smaller footprint).
-# The upgrades to the TZ data become independent of changes to timezonecomplete. That means you do not have to upgrade to the latest timezonecomplete version to get the latest TZ data.

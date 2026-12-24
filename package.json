@@ -1,6 +1,6 @@
 {
   "name": "timezonecomplete",
-  "version": "5.17.0",
+  "version": "6.0.0",
   "description": "DateTime, TimeZone, Duration and Period library aimed at providing a consistent and complete date-time interface, away from the original JavaScript Date class.",
   "keywords": [
     "Date",
@@ -35,22 +35,18 @@
     "clean": "node clean.js",
     "lint": "eslint --max-warnings 0 src",
     "tsc": "tsc",
-    "copy": "cp ./src/test/*.json ./dist/test",
     "doc": "typedoc ./src/lib",
     "umd": "node browserify-umd.js",
     "minify": "node minify-umd.js",
-    "build": "npm run tsc && npm run lint && npm run copy && npm run umd && npm run minify",
+    "build": "npm run tsc && npm run lint && npm run umd && npm run minify",
     "watch": "tsc --watch",
-    "pretest": "npm run tsc && npm run copy",
+    "pretest": "npm run tsc",
     "test": "node ./runtests.js",
     "cover": "c8 --reporter=lcov --reporter=text-summary mocha \"./dist/test/*.js\"",
     "bundle_tests": "node browserify-karma.js",
     "exec_karma": "karma start --single-run",
     "karma": "npm run bundle_tests && npm run exec_karma",
     "all": "npm run clean && npm run build && npm run test && npm run karma && npm run doc"
-  },
-  "dependencies": {
-    "tzdata": "1.0.56"
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "^6.1.1",

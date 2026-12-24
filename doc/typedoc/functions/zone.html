@@ -32,9 +32,9 @@ so you don't necessarily get a new object each time.</p>
 <h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>timezonecomplete.Argument.Offset if the given offset is not within -24h...+24h (in minutes)</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/2b2097bd83a07c15881cc4670e32019a047f7782/src/lib/timezone.ts#L40">timezone.ts:40</a></li></ul></aside></div></li>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/e6fa35e9e2e57b650005063d205cdb43e615d13d/src/lib/timezone.ts#L65">timezone.ts:65</a></li></ul></aside></div></li>
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="zone-1"><span class="tsd-kind-call-signature">zone</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">dst</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../classes/TimeZone.html" class="tsd-signature-type tsd-kind-class">TimeZone</a><a href="#zone-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="zone-1"><span class="tsd-kind-call-signature">zone</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../classes/TimeZone.html" class="tsd-signature-type tsd-kind-class">TimeZone</a><a href="#zone-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Time zone for an offset string or an IANA time zone string. Note that time zones are cached
 so you don't necessarily get a new object each time.</p>
@@ -47,11 +47,6 @@ so you don't necessarily get a new object each time.</p>
 a TZ database time zone name (e.g. Europe/Amsterdam),
 or an offset string (either +01:30, +0130, +01, Z). For a full list of names, see:
 <a href="https://en.wikipedia.org/wiki/List_of_tz_database_time_zones">https://en.wikipedia.org/wiki/List_of_tz_database_time_zones</a></p>
-</div></li>
-<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">dst</span>: <span class="tsd-signature-type">boolean</span></span>
-<div class="tsd-comment tsd-typography"><p>Optional, default true: adhere to Daylight Saving Time if applicable. Note for
-&quot;localtime&quot;, timezonecomplete will adhere to the computer settings, the DST flag
-does not have any effect.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <a href="../classes/TimeZone.html" class="tsd-signature-type tsd-kind-class">TimeZone</a></h4>
 <div class="tsd-comment tsd-typography">
@@ -59,10 +54,16 @@ does not have any effect.</p>
 <h4 class="tsd-anchor-link" id="throws-1">Throws<a href="#throws-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>timezonecomplete.Argument.S if s cannot be parsed</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-2">Throws<a href="#throws-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>timezonecomplete.NotFound.Zone if the zone name doesn't exist in the time zone database</p>
+<h4 class="tsd-anchor-link" id="throws-2">Throws<a href="#throws-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>timezonecomplete.NotFound.Zone if the JavaScript environment doesn't know the zone name</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-3">Throws<a href="#throws-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>timezonecomplete.NotFound.Temporal if the JavaScript environment does not support Temporal</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-4">Throws<a href="#throws-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>timezonecomplete.NotSupported.WithoutDst for a zone &quot;without DST&quot;, which is no longer supported as of version 6</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/2b2097bd83a07c15881cc4670e32019a047f7782/src/lib/timezone.ts#L55">timezone.ts:55</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/rogierschouten/timezonecomplete/blob/e6fa35e9e2e57b650005063d205cdb43e615d13d/src/lib/timezone.ts#L79">timezone.ts:79</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
