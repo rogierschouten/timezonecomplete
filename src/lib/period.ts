@@ -88,12 +88,6 @@ export class Period {
 	private _dst: PeriodDst;
 
 	/**
-	 * Normalized reference date, has day-of-month <= 28 for Monthly
-	 * period, or for Yearly period if month is February
-	 */
-	private _intReference: DateTime;
-
-	/**
 	 * Normalized interval
 	 */
 	private _intInterval: Duration;
@@ -314,7 +308,7 @@ export class Period {
 	 */
 	public findFirst(fromDate: DateTime): DateTime {
 		assert(
-			!!this._intReference.zone() === !!fromDate.zone(), "UnawareToAwareConversion",
+			!!this._reference.zone() === !!fromDate.zone(), "UnawareToAwareConversion",
 			"The fromDate and reference date must both be aware or unaware"
 		);
 		let approx: DateTime;
@@ -327,11 +321,11 @@ export class Period {
 		let imin: number;
 		let imid: number;
 
-		if (this._intInterval.unit() === TimeUnit.Month || this._intInterval.unit() === TimeUnit.Year) {
+		if (this._isMonthBased()) {
 			return this._findFirstByMonths(fromDate).convert(fromDate.zone());
 		}
 
-		const normalFrom = fromDate.toZone(this._intReference.zone());
+		const normalFrom = fromDate.toZone(this._reference.zone());
 
 		if (this._intInterval.amount() === 1) {
 			// simple cases: amount equals 1 (eliminates need for searching for referenceing point)
@@ -349,28 +343,28 @@ export class Period {
 						approx = new DateTime(
 							normalFrom.utcYear(), normalFrom.utcMonth(), normalFrom.utcDay(),
 							normalFrom.utcHour(), normalFrom.utcMinute(), normalFrom.utcSecond(),
-							this._intReference.utcMillisecond(), TimeZone.utc()
+							this._reference.utcMillisecond(), TimeZone.utc()
 						);
 						break;
 					case TimeUnit.Minute:
 						approx = new DateTime(
 							normalFrom.utcYear(), normalFrom.utcMonth(), normalFrom.utcDay(),
-							normalFrom.utcHour(), normalFrom.utcMinute(), this._intReference.utcSecond(),
-							this._intReference.utcMillisecond(), TimeZone.utc()
+							normalFrom.utcHour(), normalFrom.utcMinute(), this._reference.utcSecond(),
+							this._reference.utcMillisecond(), TimeZone.utc()
 						);
 						break;
 					case TimeUnit.Hour:
 						approx = new DateTime(
 							normalFrom.utcYear(), normalFrom.utcMonth(), normalFrom.utcDay(),
-							normalFrom.utcHour(), this._intReference.utcMinute(), this._intReference.utcSecond(),
-							this._intReference.utcMillisecond(), TimeZone.utc()
+							normalFrom.utcHour(), this._reference.utcMinute(), this._reference.utcSecond(),
+							this._reference.utcMillisecond(), TimeZone.utc()
 						);
 						break;
 					case TimeUnit.Day:
 						approx = new DateTime(
 							normalFrom.utcYear(), normalFrom.utcMonth(), normalFrom.utcDay(),
-							this._intReference.utcHour(), this._intReference.utcMinute(), this._intReference.utcSecond(),
-							this._intReference.utcMillisecond(), TimeZone.utc()
+							this._reference.utcHour(), this._reference.utcMinute(), this._reference.utcSecond(),
+							this._reference.utcMillisecond(), TimeZone.utc()
 						);
 						break;
 					/* istanbul ignore next */
@@ -391,35 +385,35 @@ export class Period {
 						approx = new DateTime(
 							normalFrom.year(), normalFrom.month(), normalFrom.day(),
 							normalFrom.hour(), normalFrom.minute(), normalFrom.second(),
-							normalFrom.millisecond(), this._intReference.zone()
+							normalFrom.millisecond(), this._reference.zone()
 						);
 						break;
 					case TimeUnit.Second:
 						approx = new DateTime(
 							normalFrom.year(), normalFrom.month(), normalFrom.day(),
 							normalFrom.hour(), normalFrom.minute(), normalFrom.second(),
-							this._intReference.millisecond(), this._intReference.zone()
+							this._reference.millisecond(), this._reference.zone()
 						);
 						break;
 					case TimeUnit.Minute:
 						approx = new DateTime(
 							normalFrom.year(), normalFrom.month(), normalFrom.day(),
-							normalFrom.hour(), normalFrom.minute(), this._intReference.second(),
-							this._intReference.millisecond(), this._intReference.zone()
+							normalFrom.hour(), normalFrom.minute(), this._reference.second(),
+							this._reference.millisecond(), this._reference.zone()
 						);
 						break;
 					case TimeUnit.Hour:
 						approx = new DateTime(
 							normalFrom.year(), normalFrom.month(), normalFrom.day(),
-							normalFrom.hour(), this._intReference.minute(), this._intReference.second(),
-							this._intReference.millisecond(), this._intReference.zone()
+							normalFrom.hour(), this._reference.minute(), this._reference.second(),
+							this._reference.millisecond(), this._reference.zone()
 						);
 						break;
 					case TimeUnit.Day:
 						approx = new DateTime(
 							normalFrom.year(), normalFrom.month(), normalFrom.day(),
-							this._intReference.hour(), this._intReference.minute(), this._intReference.second(),
-							this._intReference.millisecond(), this._intReference.zone()
+							this._reference.hour(), this._reference.minute(), this._reference.second(),
+							this._reference.millisecond(), this._reference.zone()
 						);
 						break;
 					/* istanbul ignore next */
@@ -440,30 +434,30 @@ export class Period {
 				// apply to UTC time
 				switch (this._intInterval.unit()) {
 					case TimeUnit.Millisecond:
-						diff = normalFrom.diff(this._intReference).milliseconds();
+						diff = normalFrom.diff(this._reference).milliseconds();
 						periods = Math.floor(diff / this._intInterval.amount());
-						approx = this._intReference.add(periods * this._intInterval.amount(), this._intInterval.unit());
+						approx = this._reference.add(periods * this._intInterval.amount(), this._intInterval.unit());
 						break;
 					case TimeUnit.Second:
-						diff = normalFrom.diff(this._intReference).seconds();
+						diff = normalFrom.diff(this._reference).seconds();
 						periods = Math.floor(diff / this._intInterval.amount());
-						approx = this._intReference.add(periods * this._intInterval.amount(), this._intInterval.unit());
+						approx = this._reference.add(periods * this._intInterval.amount(), this._intInterval.unit());
 						break;
 					case TimeUnit.Minute:
 						// only 25 leap seconds have ever been added so this should still be OK.
-						diff = normalFrom.diff(this._intReference).minutes();
+						diff = normalFrom.diff(this._reference).minutes();
 						periods = Math.floor(diff / this._intInterval.amount());
-						approx = this._intReference.add(periods * this._intInterval.amount(), this._intInterval.unit());
+						approx = this._reference.add(periods * this._intInterval.amount(), this._intInterval.unit());
 						break;
 					case TimeUnit.Hour:
-						diff = normalFrom.diff(this._intReference).hours();
+						diff = normalFrom.diff(this._reference).hours();
 						periods = Math.floor(diff / this._intInterval.amount());
-						approx = this._intReference.add(periods * this._intInterval.amount(), this._intInterval.unit());
+						approx = this._reference.add(periods * this._intInterval.amount(), this._intInterval.unit());
 						break;
 					case TimeUnit.Day:
-						diff = normalFrom.diff(this._intReference).hours() / 24;
+						diff = normalFrom.diff(this._reference).hours() / 24;
 						periods = Math.floor(diff / this._intInterval.amount());
-						approx = this._intReference.add(periods * this._intInterval.amount(), this._intInterval.unit());
+						approx = this._reference.add(periods * this._intInterval.amount(), this._intInterval.unit());
 						break;
 					/* istanbul ignore next */
 					default:
@@ -482,22 +476,22 @@ export class Period {
 					case TimeUnit.Millisecond:
 						if (this._intInterval.amount() < 1000 && (1000 % this._intInterval.amount()) === 0) {
 							// optimization: same millisecond each second, so just take the fromDate
-							// minus one second with the this._intReference milliseconds
+							// minus one second with the this._reference milliseconds
 							approx = new DateTime(
 								normalFrom.year(), normalFrom.month(), normalFrom.day(),
 								normalFrom.hour(), normalFrom.minute(), normalFrom.second(),
-								this._intReference.millisecond(), this._intReference.zone()
+								this._reference.millisecond(), this._reference.zone()
 							)
 							.subLocal(1, TimeUnit.Second);
 						} else {
 							// per constructor assert, the seconds are less than a day, so just go the fromDate reference-of-day
 							approx = new DateTime(
 								normalFrom.year(), normalFrom.month(), normalFrom.day(),
-								this._intReference.hour(), this._intReference.minute(), this._intReference.second(),
-								this._intReference.millisecond(), this._intReference.zone()
+								this._reference.hour(), this._reference.minute(), this._reference.second(),
+								this._reference.millisecond(), this._reference.zone()
 							);
 
-							// since we start counting from this._intReference each day, we have to
+							// since we start counting from this._reference each day, we have to
 							// take care of the shorter interval at the boundary
 							remainder = Math.floor((86400000) % this._intInterval.amount());
 							if (approx.greaterThan(normalFrom)) {
@@ -538,22 +532,22 @@ export class Period {
 					case TimeUnit.Second:
 						if (this._intInterval.amount() < 60 && (60 % this._intInterval.amount()) === 0) {
 							// optimization: same second each minute, so just take the fromDate
-							// minus one minute with the this._intReference seconds
+							// minus one minute with the this._reference seconds
 							approx = new DateTime(
 								normalFrom.year(), normalFrom.month(), normalFrom.day(),
-								normalFrom.hour(), normalFrom.minute(), this._intReference.second(),
-								this._intReference.millisecond(), this._intReference.zone()
+								normalFrom.hour(), normalFrom.minute(), this._reference.second(),
+								this._reference.millisecond(), this._reference.zone()
 							)
 							.subLocal(1, TimeUnit.Minute);
 						} else {
 							// per constructor assert, the seconds are less than a day, so just go the fromDate reference-of-day
 							approx = new DateTime(
 								normalFrom.year(), normalFrom.month(), normalFrom.day(),
-								this._intReference.hour(), this._intReference.minute(), this._intReference.second(),
-								this._intReference.millisecond(), this._intReference.zone()
+								this._reference.hour(), this._reference.minute(), this._reference.second(),
+								this._reference.millisecond(), this._reference.zone()
 							);
 
-							// since we start counting from this._intReference each day, we have to take
+							// since we start counting from this._reference each day, we have to take
 							// are of the shorter interval at the boundary
 							remainder = Math.floor((86400) % this._intInterval.amount());
 							if (approx.greaterThan(normalFrom)) {
@@ -591,23 +585,23 @@ export class Period {
 						break;
 					case TimeUnit.Minute:
 						if (this._intInterval.amount() < 60 && (60 % this._intInterval.amount()) === 0) {
-							// optimization: same hour this._intReferenceary each time, so just take the fromDate minus one hour
-							// with the this._intReference minutes, seconds
+							// optimization: same hour this._reference each time, so just take the fromDate minus one hour
+							// with the this._reference minutes, seconds
 							approx = new DateTime(
 								normalFrom.year(), normalFrom.month(), normalFrom.day(),
-								normalFrom.hour(), this._intReference.minute(), this._intReference.second(),
-								this._intReference.millisecond(), this._intReference.zone()
+								normalFrom.hour(), this._reference.minute(), this._reference.second(),
+								this._reference.millisecond(), this._reference.zone()
 							)
 							.subLocal(1, TimeUnit.Hour);
 						} else {
 							// per constructor assert, the seconds fit in a day, so just go the fromDate previous day
 							approx = new DateTime(
 								normalFrom.year(), normalFrom.month(), normalFrom.day(),
-								this._intReference.hour(), this._intReference.minute(), this._intReference.second(),
-								this._intReference.millisecond(), this._intReference.zone()
+								this._reference.hour(), this._reference.minute(), this._reference.second(),
+								this._reference.millisecond(), this._reference.zone()
 							);
 
-							// since we start counting from this._intReference each day,
+							// since we start counting from this._reference each day,
 							// we have to take care of the shorter interval at the boundary
 							remainder = Math.floor((24 * 60) % this._intInterval.amount());
 							if (approx.greaterThan(normalFrom)) {
@@ -626,11 +620,11 @@ export class Period {
 					case TimeUnit.Hour:
 						approx = new DateTime(
 							normalFrom.year(), normalFrom.month(), normalFrom.day(),
-							this._intReference.hour(), this._intReference.minute(), this._intReference.second(),
-							this._intReference.millisecond(), this._intReference.zone()
+							this._reference.hour(), this._reference.minute(), this._reference.second(),
+							this._reference.millisecond(), this._reference.zone()
 						);
 
-						// since we start counting from this._intReference each day,
+						// since we start counting from this._reference each day,
 						// we have to take care of the shorter interval at the boundary
 						remainder = Math.floor(24 % this._intInterval.amount());
 						if (approx.greaterThan(normalFrom)) {
@@ -647,9 +641,9 @@ export class Period {
 						break;
 					case TimeUnit.Day:
 						// we don't have leap days, so we can approximate by calculating with UTC timestamps
-						diff = normalFrom.diff(this._intReference).hours() / 24;
+						diff = normalFrom.diff(this._reference).hours() / 24;
 						periods = Math.floor(diff / this._intInterval.amount());
-						approx = this._intReference.addLocal(periods * this._intInterval.amount(), this._intInterval.unit());
+						approx = this._reference.addLocal(periods * this._intInterval.amount(), this._intInterval.unit());
 						break;
 					/* istanbul ignore next */
 					default:
@@ -681,19 +675,18 @@ export class Period {
 	public findNext(prev: DateTime, count: number = 1): DateTime {
 		assert(!!prev, "Argument.Prev", "Prev must be given");
 		assert(
-			!!this._intReference.zone() === !!prev.zone(), "UnawareToAwareConversion",
+			!!this._reference.zone() === !!prev.zone(), "UnawareToAwareConversion",
 			"The fromDate and referenceDate must both be aware or unaware"
 		);
 		assert(Number.isInteger(count), "Argument.Count", "Count must be an integer number");
-		const normalizedPrev = this._normalizeDay(prev.toZone(this._reference.zone()));
+		if (this._isMonthBased()) {
+			return this._findNextByMonths(prev, count).convert(prev.zone());
+		}
+		const zonedPrev = prev.toZone(this._reference.zone());
 		if (this._intDst === PeriodDst.RegularIntervals) {
-			return this._correctDay(normalizedPrev.add(
-				this._intInterval.amount() * count, this._intInterval.unit())
-			).convert(prev.zone());
+			return zonedPrev.add(this._intInterval.amount() * count, this._intInterval.unit()).convert(prev.zone());
 		} else {
-			return this._correctDay(normalizedPrev.addLocal(
-				this._intInterval.amount() * count, this._intInterval.unit())
-			).convert(prev.zone());
+			return zonedPrev.addLocal(this._intInterval.amount() * count, this._intInterval.unit()).convert(prev.zone());
 		}
 	}
 
@@ -744,7 +737,7 @@ export class Period {
 			return false;
 		}
 		assert(
-			!!this._intReference.zone() === !!occurrence.zone(), "UnawareToAwareConversion",
+			!!this._reference.zone() === !!occurrence.zone(), "UnawareToAwareConversion",
 			"The occurrence and referenceDate must both be aware or unaware"
 		);
 		return (this.findFirst(occurrence.sub(Duration.milliseconds(1))).equals(occurrence));
@@ -767,7 +760,9 @@ export class Period {
 		const thisIsRegular = (this._intDst === PeriodDst.RegularIntervals || !refZone || refZone.isUtc());
 		const otherIsRegular = (other._intDst === PeriodDst.RegularIntervals || !otherZone || otherZone.isUtc());
 		if (thisIsRegular && otherIsRegular) {
-			return true;
+			// periods in months or years also need to have the same day of the month
+			return !this._isMonthBased()
+				|| other._reference.toZone(this._dayZone()).day() === other._reference.toZone(other._dayZone()).day();
 		}
 		if (this._intDst === other._intDst && refZone && otherZone && refZone.equals(otherZone)) {
 			return true;
@@ -830,11 +825,9 @@ export class Period {
 	 * @throws nothing
 	 */
 	private _findFirstByMonths(fromDate: DateTime): DateTime {
-		const ref = this._reference;
-		const from = fromDate.toZone(ref.zone());
-		const months = this._intInterval.amount() * (this._intInterval.unit() === TimeUnit.Year ? 12 : 1);
+		const months = this._intervalMonths();
 		// start in a month before the month of fromDate, so that we cannot miss an occurrence
-		let count = Math.floor(((from.year() - ref.year()) * 12 + from.month() - ref.month()) / months) - 1;
+		let count = Math.floor(this._monthsAfterReference(fromDate) / months) - 1;
 		let result = this._monthOccurrence(count * months);
 		while (!result.greaterThan(fromDate)) {
 			count++;
@@ -844,6 +837,18 @@ export class Period {
 	}
 
 	/**
+	 * findNext() for intervals in months or years
+	 * @param prev boundary date
+	 * @param count number of periods to add, may be negative
+	 * @return the occurrence that is count periods after prev, not necessarily in the zone of prev
+	 * @throws nothing
+	 */
+	private _findNextByMonths(prev: DateTime, count: number): DateTime {
+		return this._monthOccurrence(this._monthsAfterReference(prev) + count * this._intervalMonths());
+	}
+
+
+	/**
 	 * Calculates an occurrence directly from the reference date, for intervals in months or years
 	 * @param months number of months after the reference date, may be negative
 	 * @return the occurrence, in the zone of the reference date
@@ -851,14 +856,13 @@ export class Period {
 	 */
 	private _monthOccurrence(months: number): DateTime {
 		const ref = this._reference;
-		if (this._intDst === PeriodDst.RegularIntervals && ref.day() <= 28) {
+		const regular = this._measuredInUtc();
+		if (regular && ref.day() <= 28) {
 			return ref.add(months, TimeUnit.Month);
 		}
-		const monthIndex = ref.year() * 12 + ref.month() - 1 + months;
-		const year = Math.floor(monthIndex / 12);
-		const month = monthIndex - year * 12 + 1;
+		const { year, month } = this._addMonths(ref, months);
 		const day = Math.min(basics.daysInMonth(year, month), ref.day());
-		if (this._intDst === PeriodDst.RegularLocalTime || !this._dstRelevant()) {
+		if (!regular) {
 			return new DateTime(year, month, day, ref.hour(), ref.minute(), ref.second(), ref.millisecond(), ref.zone());
 		}
 		// regular intervals in a zone with DST: same time in UTC as the reference date
@@ -878,36 +882,59 @@ export class Period {
 	}
 
 	/**
-	 * Corrects the difference between _reference and _intReference.
+	 * Returns true for intervals in months or years
 	 * @throws nothing
 	 */
-	private _correctDay(d: DateTime): DateTime {
-		if (this._reference !== this._intReference) {
-			return new DateTime(
-				d.year(), d.month(), Math.min(basics.daysInMonth(d.year(), d.month()), this._reference.day()),
-				d.hour(), d.minute(), d.second(), d.millisecond(), d.zone());
-		} else {
-			return d;
-		}
+	private _isMonthBased(): boolean {
+		return this._intInterval.unit() === TimeUnit.Month || this._intInterval.unit() === TimeUnit.Year;
 	}
 
 	/**
-	 * If this._internalUnit in [Month, Year], normalizes the day-of-month
-	 * to <= 28.
-	 * @return a new date if different, otherwise the exact same object (no clone!)
+	 * The length of the interval in months, for intervals in months or years
 	 * @throws nothing
 	 */
-	private _normalizeDay(d: DateTime, anymonth: boolean = true): DateTime {
-		if ((this._intInterval.unit() === TimeUnit.Month && d.day() > 28)
-			|| (this._intInterval.unit() === TimeUnit.Year && (d.month() === 2 || anymonth) && d.day() > 28)
-			) {
-			return new DateTime(
-				d.year(), d.month(), 28,
-				d.hour(), d.minute(), d.second(),
-				d.millisecond(), d.zone());
-		} else {
-			return d; // save on time by not returning a clone
-		}
+	private _intervalMonths(): number {
+		return this._intInterval.amount() * (this._intInterval.unit() === TimeUnit.Year ? 12 : 1);
+	}
+
+	/**
+	 * Returns true if the difference between UTC and local time matters for intervals in months or years. In zones without DST,
+	 * the interval is regular in both, and then we use local time to get the right day of the month.
+	 * @throws nothing
+	 */
+	private _measuredInUtc(): boolean {
+		return this._intDst === PeriodDst.RegularIntervals && this._dstRelevant();
+	}
+
+	/**
+	 * Returns the zone in which intervals in months or years always have the same day of the month, except for the end of the month.
+	 * Up to the 28th, intervals that are measured in UTC have a fixed day in UTC. After that, a fixed day in the reference zone.
+	 * @throws nothing
+	 */
+	private _dayZone(): TimeZone | undefined {
+		return this._measuredInUtc() && this._reference.day() <= 28 ? TimeZone.utc() : this._reference.zone();
+	}
+
+	/**
+	 * Returns the number of months from the month of the reference date to the month of the given date
+	 * @throws nothing
+	 */
+	private _monthsAfterReference(d: DateTime): number {
+		const ref = this._reference.toZone(this._dayZone());
+		const zoned = d.toZone(this._dayZone());
+		return (zoned.year() - ref.year()) * 12 + zoned.month() - ref.month();
+	}
+
+	/**
+	 * Returns the year and month that are a number of months after the month of the given date
+	 * @param d the date
+	 * @param months number of months to add, may be negative
+	 * @throws nothing
+	 */
+	private _addMonths(d: DateTime, months: number): { year: number; month: number } {
+		const index = d.year() * 12 + d.month() - 1 + months;
+		const year = Math.floor(index / 12);
+		return { year, month: index - year * 12 + 1 };
 	}
 
 	/**
@@ -972,9 +999,6 @@ export class Period {
 		} else {
 			this._intDst = PeriodDst.RegularIntervals;
 		}
-
-		// normalize reference day
-		this._intReference = this._normalizeDay(this._reference, false);
 	}
 
 }

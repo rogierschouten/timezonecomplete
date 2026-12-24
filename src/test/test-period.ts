@@ -732,11 +732,87 @@ describe("Period", function(): void {
 			expect(p.findNext(new DateTime("2014-01-31T00:00:00 Europe/Amsterdam"), 1).toString())
 				.to.equal("2014-02-28T00:00:00.000 Europe/Amsterdam");
 			expect(p.findNext(new DateTime("2014-01-31T00:00:00 Europe/Amsterdam"), 2).toString())
-				.to.equal("2014-03-31T00:00:00.000 Europe/Amsterdam");
+				.to.equal("2014-03-31T01:00:00.000 Europe/Amsterdam"); // note local time changes because RegularIntervals is set
 			expect(p.findNext(new DateTime("2014-01-31T00:00:00 Europe/Amsterdam"), 3).toString())
 				.to.equal("2014-04-30T01:00:00.000 Europe/Amsterdam"); // note local time changes because RegularIntervals is set
 			expect(p.findNext(new DateTime("2014-01-29T00:00:00 Europe/Amsterdam"), 25).toString())
 				.to.equal("2016-02-29T00:00:00.000 Europe/Amsterdam");
+		});
+	});
+
+	describe("findNext(), findPrev() and findLast() for months and years", (): void => {
+		const check = (reference: string, amount: number, unit: TimeUnit, dst: PeriodDst, expected: string[]): void => {
+			const p = new Period(new DateTime(reference), amount, unit, dst);
+			let current = p.reference();
+			for (const e of expected) {
+				const next = p.findNext(current);
+				expect(next.toString(), "findNext()").to.equal(e);
+				expect(p.findFirst(current).toString(), "findFirst()").to.equal(e);
+				expect(p.findPrev(next).toString(), "findPrev()").to.equal(current.toString());
+				expect(p.findLast(next).toString(), "findLast()").to.equal(current.toString());
+				current = next;
+			}
+			expect(p.findNext(p.reference(), expected.length).toString(), "findNext(count)").to.equal(current.toString());
+			expect(p.findPrev(current, expected.length).toString(), "findPrev(count)").to.equal(p.reference().toString());
+		};
+
+		it("Should keep the day for yearly periods after the 28th", (): void => {
+			for (const dst of [PeriodDst.RegularIntervals, PeriodDst.RegularLocalTime]) {
+				check("2024-01-31T00:00 UTC", 1, TimeUnit.Year, dst, ["2025-01-31T00:00:00.000 UTC", "2026-01-31T00:00:00.000 UTC"]);
+				check("2024-01-31T00:00", 12, TimeUnit.Month, dst, ["2025-01-31T00:00:00.000", "2026-01-31T00:00:00.000"]);
+				check(
+					"2024-12-30T08:05 Europe/Amsterdam", 2, TimeUnit.Year, dst,
+					["2026-12-30T08:05:00.000 Europe/Amsterdam", "2028-12-30T08:05:00.000 Europe/Amsterdam"]
+				);
+			}
+		});
+		it("Should handle yearly periods on February 29th", (): void => {
+			check("2024-02-29T08:05 UTC", 1, TimeUnit.Year, PeriodDst.RegularLocalTime, [
+				"2025-02-28T08:05:00.000 UTC", "2026-02-28T08:05:00.000 UTC", "2027-02-28T08:05:00.000 UTC", "2028-02-29T08:05:00.000 UTC"
+			]);
+		});
+		it("Should keep the local day in zones without DST", (): void => {
+			for (const dst of [PeriodDst.RegularIntervals, PeriodDst.RegularLocalTime]) {
+				check("2022-10-01T02:30 +05:30", 1, TimeUnit.Month, dst, [
+					"2022-11-01T02:30:00.000+05:30", "2022-12-01T02:30:00.000+05:30", "2023-01-01T02:30:00.000+05:30",
+					"2023-02-01T02:30:00.000+05:30", "2023-03-01T02:30:00.000+05:30", "2023-04-01T02:30:00.000+05:30"
+				]);
+				check("2022-12-31T20:00 -08:00", 1, TimeUnit.Month, dst, [
+					"2023-01-31T20:00:00.000-08:00", "2023-02-28T20:00:00.000-08:00", "2023-03-31T20:00:00.000-08:00"
+				]);
+				check("2023-03-01T02:30 +05:30", 1, TimeUnit.Year, dst, [
+					"2024-03-01T02:30:00.000+05:30", "2025-03-01T02:30:00.000+05:30"
+				]);
+			}
+		});
+		it("Should keep the day in UTC for RegularIntervals in a zone with DST", (): void => {
+			// 2023-04-30T22:00 UTC
+			check("2023-05-01T00:00 Europe/Amsterdam", 1, TimeUnit.Month, PeriodDst.RegularIntervals, [
+				"2023-05-31T00:00:00.000 Europe/Amsterdam", "2023-07-01T00:00:00.000 Europe/Amsterdam",
+				"2023-07-31T00:00:00.000 Europe/Amsterdam", "2023-08-31T00:00:00.000 Europe/Amsterdam",
+				"2023-10-01T00:00:00.000 Europe/Amsterdam", "2023-10-30T23:00:00.000 Europe/Amsterdam",
+				"2023-11-30T23:00:00.000 Europe/Amsterdam", "2023-12-30T23:00:00.000 Europe/Amsterdam",
+				"2024-01-30T23:00:00.000 Europe/Amsterdam", "2024-02-29T23:00:00.000 Europe/Amsterdam",
+				"2024-03-30T23:00:00.000 Europe/Amsterdam"
+			]);
+		});
+		it("Should keep the UTC time for RegularIntervals after the 28th", (): void => {
+			// DST changes on 2026-03-29 and 2026-10-25
+			check("2026-01-31T08:05 Europe/Amsterdam", 2, TimeUnit.Month, PeriodDst.RegularIntervals, [
+				"2026-03-31T09:05:00.000 Europe/Amsterdam", "2026-05-31T09:05:00.000 Europe/Amsterdam",
+				"2026-07-31T09:05:00.000 Europe/Amsterdam", "2026-09-30T09:05:00.000 Europe/Amsterdam",
+				"2026-11-30T08:05:00.000 Europe/Amsterdam"
+			]);
+		});
+		it("Should return to the original time after a non-existing local time", (): void => {
+			check("2021-02-28T02:30 Europe/Amsterdam", 1, TimeUnit.Month, PeriodDst.RegularLocalTime, [
+				"2021-03-28T03:30:00.000 Europe/Amsterdam", "2021-04-28T02:30:00.000 Europe/Amsterdam"
+			]);
+		});
+		it("Should not skip a month for RegularIntervals", (): void => {
+			const p = new Period(new DateTime("2019-01-30T23:30 America/New_York"), 1, TimeUnit.Month, PeriodDst.RegularIntervals);
+			expect(p.findNext(new DateTime("2019-02-28T23:30 America/New_York")).toString())
+				.to.equal("2019-03-30T00:30:00.000 America/New_York");
 		});
 	});
 
@@ -865,6 +941,14 @@ describe("Period", function(): void {
 	});
 
 	describe("equals()", (): void => {
+		it("should compare the day of the month for months in different zones", (): void => {
+			const utc = (d: string): Period => new Period(new DateTime(d).toZone(TimeZone.utc()), 1, TimeUnit.Month);
+			const local = (d: string): Period => new Period(new DateTime(d), 1, TimeUnit.Month);
+			// same day in UTC
+			expect(local("2022-10-02T12:00 +05:30").equals(utc("2022-10-02T12:00 +05:30"))).to.equal(true);
+			// other day in UTC, so these get different after a while
+			expect(local("2022-10-01T02:30 +05:30").equals(utc("2022-10-01T02:30 +05:30"))).to.equal(false);
+		});
 		it("should return false for periods with different reference but same result", (): void => {
 			const p = new Period(new DateTime("2014-01-01T00:00:00 UTC"), 1, TimeUnit.Hour, PeriodDst.RegularLocalTime);
 			const q = new Period(new DateTime("2015-02-02T00:00:00 UTC"), 1, TimeUnit.Hour, PeriodDst.RegularLocalTime);
