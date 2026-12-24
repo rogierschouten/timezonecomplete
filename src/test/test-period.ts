@@ -567,6 +567,115 @@ describe("Period", function(): void {
 		});
 	});
 
+	describe("findFirst() at the end of the month", (): void => {
+		const check = (reference: string, amount: number, unit: TimeUnit, dst: PeriodDst, from: string, expected: string): void => {
+			const p = new Period(new DateTime(reference), amount, unit, dst);
+			expect(p.findFirst(new DateTime(from)).toString(), `${reference} ${amount} ${TimeUnit[unit]} from ${from}`).to.equal(expected);
+		};
+
+		it("Should not skip an occurrence after the 28th (RegularIntervals)", (): void => {
+			const dst = PeriodDst.RegularIntervals;
+			check("2024-01-31T08:05 UTC", 1, TimeUnit.Month, dst, "2026-03-01T00:00 UTC", "2026-03-31T08:05:00.000 UTC");
+			check("2024-01-31T08:05 UTC", 1, TimeUnit.Month, dst, "2026-03-28T09:00 UTC", "2026-03-31T08:05:00.000 UTC");
+			check("2024-01-31T08:05 UTC", 1, TimeUnit.Month, dst, "2026-03-31T08:04 UTC", "2026-03-31T08:05:00.000 UTC");
+			check("2024-01-31T08:05 UTC", 1, TimeUnit.Month, dst, "2026-03-31T08:05 UTC", "2026-04-30T08:05:00.000 UTC");
+			check("2024-01-31T08:05 UTC", 2, TimeUnit.Month, dst, "2026-03-30T12:00 UTC", "2026-03-31T08:05:00.000 UTC");
+			check("2024-01-31T08:05", 1, TimeUnit.Month, dst, "2026-03-28T09:00", "2026-03-31T08:05:00.000");
+		});
+		it("Should not skip an occurrence after the 28th (RegularLocalTime)", (): void => {
+			const dst = PeriodDst.RegularLocalTime;
+			check(
+				"2024-01-31T08:05 Europe/Amsterdam", 1, TimeUnit.Month, dst,
+				"2026-03-30T12:00 Europe/Amsterdam", "2026-03-31T08:05:00.000 Europe/Amsterdam"
+			);
+			check(
+				"2024-01-31T08:05 Europe/Amsterdam", 2, TimeUnit.Month, dst,
+				"2026-03-30T12:00 Europe/Amsterdam", "2026-03-31T08:05:00.000 Europe/Amsterdam"
+			);
+			check(
+				"2024-02-29T08:05 Europe/Amsterdam", 1, TimeUnit.Year, dst,
+				"2028-02-28T12:00 Europe/Amsterdam", "2028-02-29T08:05:00.000 Europe/Amsterdam"
+			);
+		});
+		it("Should not return a date before the from date", (): void => {
+			const dst = PeriodDst.RegularLocalTime;
+			check(
+				"2024-01-28T08:05 Europe/Amsterdam", 1, TimeUnit.Month, dst,
+				"2025-12-31T02:17 Europe/Amsterdam", "2026-01-28T08:05:00.000 Europe/Amsterdam"
+			);
+			check(
+				"2024-01-31T08:05 Europe/Amsterdam", 1, TimeUnit.Year, dst,
+				"2027-01-31T14:17 Europe/Amsterdam", "2028-01-31T08:05:00.000 Europe/Amsterdam"
+			);
+		});
+		it("Should handle a reference date that is on another day in UTC", (): void => {
+			const dst = PeriodDst.RegularIntervals;
+			check(
+				"2024-01-30T23:30 America/New_York", 1, TimeUnit.Month, dst,
+				"2025-02-10T00:00 America/New_York", "2025-02-28T23:30:00.000 America/New_York"
+			);
+			check("2024-01-30T02:00 +05:30", 1, TimeUnit.Month, dst, "2025-03-01T00:00 +05:30", "2025-03-30T02:00:00.000+05:30");
+		});
+		it("Should keep the UTC time for RegularIntervals, also if DST changes after the 28th", (): void => {
+			check(
+				"2024-01-31T08:05 Europe/Amsterdam", 1, TimeUnit.Month, PeriodDst.RegularIntervals,
+				"2026-03-30T12:00 Europe/Amsterdam", "2026-03-31T09:05:00.000 Europe/Amsterdam"
+			);
+			check(
+				"2024-01-31T08:05 Europe/Amsterdam", 2, TimeUnit.Month, PeriodDst.RegularIntervals,
+				"2026-03-30T12:00 Europe/Amsterdam", "2026-03-31T09:05:00.000 Europe/Amsterdam"
+			);
+		});
+		it("Should return the reference date itself", (): void => {
+			// DST changes between the 28th and the reference date
+			for (const dst of [PeriodDst.RegularIntervals, PeriodDst.RegularLocalTime]) {
+				for (const amount of [1, 6]) {
+					check(
+						"2020-03-30T20:00 Europe/Amsterdam", amount, TimeUnit.Month, dst,
+						"2020-03-27T03:00 Europe/Amsterdam", "2020-03-30T20:00:00.000 Europe/Amsterdam"
+					);
+				}
+			}
+		});
+		it("Should keep the day of the month for RegularIntervals around midnight", (): void => {
+			const dst = PeriodDst.RegularIntervals;
+			check(
+				"2024-07-31T00:00 Europe/Amsterdam", 1, TimeUnit.Month, dst,
+				"2024-12-30T23:30 Europe/Amsterdam", "2024-12-31T23:00:00.000 Europe/Amsterdam"
+			);
+			check(
+				"2024-01-31T23:30 Europe/Amsterdam", 1, TimeUnit.Month, dst,
+				"2024-05-10T00:00 Europe/Amsterdam", "2024-05-31T00:30:00.000 Europe/Amsterdam"
+			);
+			// 2019-03-31 is only 23 hours long
+			check(
+				"2020-03-31T00:00 Europe/Amsterdam", 1, TimeUnit.Year, dst,
+				"2018-12-25T00:00 Europe/Amsterdam", "2019-03-30T23:00:00.000 Europe/Amsterdam"
+			);
+		});
+		it("Should find every occurrence", (): void => {
+			const p = new Period(new DateTime("2023-12-31T08:05 UTC"), 1, TimeUnit.Month);
+			for (let hours = 0; hours < 366 * 24; hours += 5) {
+				const from = new DateTime("2024-01-01T00:00 UTC").add(hours, TimeUnit.Hour);
+				const thisMonth = new DateTime(from.year(), from.month(), 1, 8, 5, 0, 0, TimeZone.utc())
+					.add(1, TimeUnit.Month).sub(1, TimeUnit.Day);
+				const expected = thisMonth.greaterThan(from) ? thisMonth : p.findNext(thisMonth);
+				expect(p.findFirst(from).toString(), from.toString()).to.equal(expected.toString());
+			}
+		});
+		it("Should recognize boundaries", (): void => {
+			const p = new Period(new DateTime("2024-01-31T08:05 UTC"), 1, TimeUnit.Month);
+			expect(p.isBoundary(new DateTime("2024-01-31T08:05 UTC"))).to.equal(true);
+			expect(p.isBoundary(new DateTime("2024-02-29T08:05 UTC"))).to.equal(true);
+			expect(p.isBoundary(new DateTime("2024-03-28T08:05 UTC"))).to.equal(false);
+			expect(p.isBoundary(new DateTime("2024-03-31T08:05 UTC"))).to.equal(true);
+		});
+		it("Should work with findLast()", (): void => {
+			const p = new Period(new DateTime("2024-01-31T08:05 UTC"), 1, TimeUnit.Month);
+			expect(p.findLast(new DateTime("2026-03-29T00:00 UTC")).toString()).to.equal("2026-02-28T08:05:00.000 UTC");
+		});
+	});
+
 	describe("Period(RegularInterval).findNext()", (): void => {
 		it("Should handle no count", (): void => {
 			const p = new Period(new DateTime("2014-01-01T00:00:00 Europe/Amsterdam"), 1, TimeUnit.Hour, PeriodDst.RegularIntervals);

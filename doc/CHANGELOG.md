@@ -20,7 +20,16 @@ Other changes:
 * Much faster calculations for time zones with DST
 * Time zone names are not case-sensitive anymore
 * Bugfix: formatting a time zone abbreviation (`z` and `v`) could give the wrong abbreviation in the hours around a DST change
+* Includes the `Period` bugfixes of version 5.17.1
 * Add a guide for [migrating from timezonecomplete to Temporal](./MIGRATING-TO-TEMPORAL.md)
+
+## 5.17.1 (2026-12-24)
+
+* Bugfix: `Period#findFirst()`, `Period#findLast()` and `Period#isBoundary()` for periods in months or years, around the end of the month:
+	* If the reference date is on the 29th, 30th or 31st, `findFirst()` could skip an occurrence. E.g. for a monthly period on the 31st, the first occurrence after March 28th was April 30th instead of March 31st.
+	* `findFirst()` could return a date before the given date, if the given date is on the 29th, 30th or 31st
+	* `findFirst()` could throw an `invalid day` error, or return the wrong day, if the reference date is on another day in UTC than in its own time zone
+	* With `PeriodDst.RegularIntervals`, the time could be an hour off if DST changes at the end of the month
 
 ## 5.17.0 (2026-12-24)
 

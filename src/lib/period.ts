@@ -322,13 +322,16 @@ export class Period {
 		let approxMin: DateTime;
 		let periods: number;
 		let diff: number;
-		let newYear: number;
 		let remainder: number;
 		let imax: number;
 		let imin: number;
 		let imid: number;
 
-		const normalFrom = this._normalizeDay(fromDate.toZone(this._intReference.zone()));
+		if (this._intInterval.unit() === TimeUnit.Month || this._intInterval.unit() === TimeUnit.Year) {
+			return this._findFirstByMonths(fromDate).convert(fromDate.zone());
+		}
+
+		const normalFrom = fromDate.toZone(this._intReference.zone());
 
 		if (this._intInterval.amount() === 1) {
 			// simple cases: amount equals 1 (eliminates need for searching for referenceing point)
@@ -366,20 +369,6 @@ export class Period {
 					case TimeUnit.Day:
 						approx = new DateTime(
 							normalFrom.utcYear(), normalFrom.utcMonth(), normalFrom.utcDay(),
-							this._intReference.utcHour(), this._intReference.utcMinute(), this._intReference.utcSecond(),
-							this._intReference.utcMillisecond(), TimeZone.utc()
-						);
-						break;
-					case TimeUnit.Month:
-						approx = new DateTime(
-							normalFrom.utcYear(), normalFrom.utcMonth(), this._intReference.utcDay(),
-							this._intReference.utcHour(), this._intReference.utcMinute(), this._intReference.utcSecond(),
-							this._intReference.utcMillisecond(), TimeZone.utc()
-						);
-						break;
-					case TimeUnit.Year:
-						approx = new DateTime(
-							normalFrom.utcYear(), this._intReference.utcMonth(), this._intReference.utcDay(),
 							this._intReference.utcHour(), this._intReference.utcMinute(), this._intReference.utcSecond(),
 							this._intReference.utcMillisecond(), TimeZone.utc()
 						);
@@ -433,20 +422,6 @@ export class Period {
 							this._intReference.millisecond(), this._intReference.zone()
 						);
 						break;
-					case TimeUnit.Month:
-						approx = new DateTime(
-							normalFrom.year(), normalFrom.month(), this._intReference.day(),
-							this._intReference.hour(), this._intReference.minute(), this._intReference.second(),
-							this._intReference.millisecond(), this._intReference.zone()
-						);
-						break;
-					case TimeUnit.Year:
-						approx = new DateTime(
-							normalFrom.year(), this._intReference.month(), this._intReference.day(),
-							this._intReference.hour(), this._intReference.minute(), this._intReference.second(),
-							this._intReference.millisecond(), this._intReference.zone()
-						);
-						break;
 					/* istanbul ignore next */
 					default:
 						/* istanbul ignore if */
@@ -489,18 +464,6 @@ export class Period {
 						diff = normalFrom.diff(this._intReference).hours() / 24;
 						periods = Math.floor(diff / this._intInterval.amount());
 						approx = this._intReference.add(periods * this._intInterval.amount(), this._intInterval.unit());
-						break;
-					case TimeUnit.Month:
-						diff = (normalFrom.utcYear() - this._intReference.utcYear()) * 12 +
-							(normalFrom.utcMonth() - this._intReference.utcMonth()) - 1;
-						periods = Math.floor(diff / this._intInterval.amount());
-						approx = this._intReference.add(periods * this._intInterval.amount(), this._intInterval.unit());
-						break;
-					case TimeUnit.Year:
-						// The -1 below is because the day-of-month of reference date may be after the day of the fromDate
-						diff = normalFrom.year() - this._intReference.year() - 1;
-						periods = Math.floor(diff / this._intInterval.amount());
-						approx = this._intReference.add(periods * this._intInterval.amount(), TimeUnit.Year);
 						break;
 					/* istanbul ignore next */
 					default:
@@ -688,23 +651,6 @@ export class Period {
 						periods = Math.floor(diff / this._intInterval.amount());
 						approx = this._intReference.addLocal(periods * this._intInterval.amount(), this._intInterval.unit());
 						break;
-					case TimeUnit.Month:
-						diff = (normalFrom.year() - this._intReference.year()) * 12 +
-							(normalFrom.month() - this._intReference.month());
-						periods = Math.floor(diff / this._intInterval.amount());
-						approx = this._intReference.addLocal(this._interval.multiply(periods));
-						break;
-					case TimeUnit.Year:
-						// The -1 below is because the day-of-month of reference date may be after the day of the fromDate
-						diff = normalFrom.year() - this._intReference.year() - 1;
-						periods = Math.floor(diff / this._intInterval.amount());
-						newYear = this._intReference.year() + periods * this._intInterval.amount();
-						approx = new DateTime(
-							newYear, this._intReference.month(), this._intReference.day(),
-							this._intReference.hour(), this._intReference.minute(), this._intReference.second(),
-							this._intReference.millisecond(), this._intReference.zone()
-						);
-						break;
 					/* istanbul ignore next */
 					default:
 						/* istanbul ignore if */
@@ -718,7 +664,7 @@ export class Period {
 				}
 			}
 		}
-		return this._correctDay(approx).convert(fromDate.zone());
+		return approx.convert(fromDate.zone());
 	}
 
 	/**
@@ -874,6 +820,61 @@ export class Period {
 			duration: this.interval().toString(),
 			periodDst: this.dst() === PeriodDst.RegularIntervals ? "regular" : "local"
 		};
+	}
+
+	/**
+	 * findFirst() for intervals in months or years. Compares the actual occurrences with the given date, i.e.
+	 * AFTER correcting the day for the end of the month.
+	 * @param fromDate the date after which to return the next date
+	 * @return the first occurrence after fromDate, in the zone of the reference date
+	 * @throws nothing
+	 */
+	private _findFirstByMonths(fromDate: DateTime): DateTime {
+		const ref = this._reference;
+		const from = fromDate.toZone(ref.zone());
+		const months = this._intInterval.amount() * (this._intInterval.unit() === TimeUnit.Year ? 12 : 1);
+		// start in a month before the month of fromDate, so that we cannot miss an occurrence
+		let count = Math.floor(((from.year() - ref.year()) * 12 + from.month() - ref.month()) / months) - 1;
+		let result = this._monthOccurrence(count * months);
+		while (!result.greaterThan(fromDate)) {
+			count++;
+			result = this._monthOccurrence(count * months);
+		}
+		return result;
+	}
+
+	/**
+	 * Calculates an occurrence directly from the reference date, for intervals in months or years
+	 * @param months number of months after the reference date, may be negative
+	 * @return the occurrence, in the zone of the reference date
+	 * @throws nothing
+	 */
+	private _monthOccurrence(months: number): DateTime {
+		const ref = this._reference;
+		if (this._intDst === PeriodDst.RegularIntervals && ref.day() <= 28) {
+			return ref.add(months, TimeUnit.Month);
+		}
+		const monthIndex = ref.year() * 12 + ref.month() - 1 + months;
+		const year = Math.floor(monthIndex / 12);
+		const month = monthIndex - year * 12 + 1;
+		const day = Math.min(basics.daysInMonth(year, month), ref.day());
+		if (this._intDst === PeriodDst.RegularLocalTime || !this._dstRelevant()) {
+			return new DateTime(year, month, day, ref.hour(), ref.minute(), ref.second(), ref.millisecond(), ref.zone());
+		}
+		// regular intervals in a zone with DST: same time in UTC as the reference date
+		const result = new DateTime(
+			year, month, day, ref.hour(), ref.minute(), ref.second(), ref.millisecond(), TimeZone.utc()
+		).sub(ref.offsetDuration()).toZone(ref.zone());
+		if (result.day() === day) {
+			return result;
+		}
+		// the different offset moved the local time past midnight
+		if (result.offset() > ref.offset()) {
+			return result.sub(1, TimeUnit.Day);
+		}
+		const nextDay = result.add(1, TimeUnit.Day);
+		// if DST starts on this day, it may not have the UTC time that we need: do not go to the next month then
+		return nextDay.day() === day ? nextDay : result;
 	}
 
 	/**
