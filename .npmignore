@@ -17,6 +17,7 @@ tzdata/
 .travis.yml
 browserify-karma.js
 browserify-umd.js
+clean.js
 karma.conf.js
 minify-umd.js
 RELEASING.TXT

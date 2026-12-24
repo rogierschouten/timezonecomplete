@@ -125,7 +125,7 @@ export class RuleInfo {
 		 */
 		public onWeekDay: WeekDay,
 		/**
-		 * AT column hour
+		 * AT column hour. Note this can be 24 or more, meaning a time on the next day
 		 */
 		public atHour: number,
 		/**
@@ -265,7 +265,14 @@ export class RuleInfo {
 			} break;
 		}
 
-		return TimeStruct.fromComponents(y, m, d, this.atHour, this.atMinute, this.atSecond);
+		if (this.atHour < 24) {
+			return TimeStruct.fromComponents(y, m, d, this.atHour, this.atMinute, this.atSecond);
+		}
+		// AT times of 24:00 and later are on the next day
+		const nextDay = new TimeStruct(TimeStruct.fromComponents(y, m, d).unixMillis + 24 * 3600 * 1000);
+		return TimeStruct.fromComponents(
+			nextDay.components.year, nextDay.components.month, nextDay.components.day, this.atHour - 24, this.atMinute, this.atSecond
+		);
 	}
 
 	/**
@@ -1339,7 +1346,7 @@ export class TzDatabase {
 					onType,
 					onDay,
 					onWeekDay,
-					math.positiveModulo(parseInt(rule[5][0], 10), 24), // note the database sometimes contains "24" as hour value
+					parseInt(rule[5][0], 10), // note the database sometimes contains "24" or "25" as hour value
 					math.positiveModulo(parseInt(rule[5][1], 10), 60),
 					math.positiveModulo(parseInt(rule[5][2], 10), 60),
 					this.parseAtType(rule[5][3]),

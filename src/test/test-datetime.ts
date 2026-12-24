@@ -10,7 +10,7 @@ import sourcemapsupport = require("source-map-support");
 // Enable source-map support for backtraces. Causes TS files & linenumbers to show up in them.
 sourcemapsupport.install({ handleUncaughtExceptions: false });
 
-import * as assert from "assert";
+import * as assert from "node:assert";
 import { expect } from "chai";
 
 import { DateFunctions, DateTime, Duration, TimeSource, TimeUnit, TimeZone, WeekDay } from "../lib/index";

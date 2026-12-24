@@ -5,8 +5,11 @@
 
 
 * Apply 'max' rules that start more than a year after the last other rule (Cairo, Haiti) - #136 thank you @bardrop
+* Issue #135: DST rules with a time of 24:00 took effect 24 hours early (e.g. Cairo, Tehran, Amman)
+* Update tzdata to 1.0.54
 * fix npm audit issues
 * fix deprecation errors
+* fix for #135 DST rules with AT 24:00 take effect 24 hours early (at 00:00 of the same day)
 
 
 ## 5.15.1 (2026-06-05)

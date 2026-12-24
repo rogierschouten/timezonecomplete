@@ -1,6 +1,6 @@
-var fs = require("fs");
+var fs = require("node:fs");
 var UglifyJS = require("uglify-js");
-var util = require("util");
+var util = require("node:util");
 var packageJson = require("./package.json");
 
 var distInFile = "./dist/timezonecomplete.js";

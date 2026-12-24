@@ -1,7 +1,7 @@
 /**
  * Copyright(c) 2014 ABB Switzerland Ltd.
  */
-import * as assert from "assert";
+import * as assert from "node:assert";
 import { expect } from "chai";
 import sourcemapsupport = require("source-map-support");
 

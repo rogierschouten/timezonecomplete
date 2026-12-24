@@ -8,9 +8,9 @@ import sourcemapsupport = require("source-map-support");
 // Enable source-map support for backtraces. Causes TS files & linenumbers to show up in them.
 sourcemapsupport.install({ handleUncaughtExceptions: false });
 
-import * as assert from "assert";
+import * as assert from "node:assert";
 import { expect } from "chai";
-import * as util from "util";
+import * as util from "node:util";
 
 import {
 	AtType, Duration, NormalizeOption, OnType, RuleInfo, RuleType, TimeStruct, ToType, Transition, TzDatabase, WeekDay, ZoneInfo
@@ -48,6 +48,20 @@ describe("RuleInfo", (): void => {
 			assert.throws((): void => {
 				ri.effectiveDate(1978);
 			});
+		});
+	});
+
+	describe("effectiveDate() with AT time of 24:00 or later", (): void => {
+		const effectiveDate = (year: number, month: number, day: number, hour: number): string => new RuleInfo(
+			year, ToType.Max, 0, "-", month, OnType.DayNum, day, WeekDay.Sunday, hour, 0, 0, AtType.Wall, Duration.hours(0), ""
+		).effectiveDate(year).toString();
+		it("should take effect at the start of the next day", (): void => {
+			expect(effectiveDate(2026, 10, 29, 24)).to.equal("2026-10-30T00:00:00.000");
+			expect(effectiveDate(1948, 9, 11, 25)).to.equal("1948-09-12T01:00:00.000");
+		});
+		it("should roll over to the next month and year", (): void => {
+			expect(effectiveDate(2026, 9, 30, 24)).to.equal("2026-10-01T00:00:00.000");
+			expect(effectiveDate(2009, 12, 31, 24)).to.equal("2010-01-01T00:00:00.000");
 		});
 	});
 
@@ -229,7 +243,7 @@ describe("TzDatabase", (): void => {
 					Duration.hours(0),
 					"",
 					"LMT",
-					-2808604800000
+					-2840140800000
 				),
 				new ZoneInfo(
 					Duration.minutes(17.5),
@@ -285,7 +299,7 @@ describe("TzDatabase", (): void => {
 					Duration.hours(0),
 					"Belgium",
 					"CE%sT",
-					252374400000
+					220924800000
 				),
 				new ZoneInfo(
 					Duration.minutes(60),
@@ -396,9 +410,9 @@ describe("TzDatabase", (): void => {
 
 	describe("getZoneInfo()", (): void => {
 		it("should work", (): void => {
-			expect(util.inspect(TzDatabase.instance().getZoneInfo("Europe/Amsterdam", new TimeStruct(-2808604800001))))
+			expect(util.inspect(TzDatabase.instance().getZoneInfo("Europe/Amsterdam", new TimeStruct(-2840140800001))))
 				.to.equal(util.inspect(TzDatabase.instance().getZoneInfos("Europe/Amsterdam")[0]));
-			expect(util.inspect(TzDatabase.instance().getZoneInfo("Europe/Amsterdam", new TimeStruct(-2808604800000))))
+			expect(util.inspect(TzDatabase.instance().getZoneInfo("Europe/Amsterdam", new TimeStruct(-2840140800000))))
 				.to.equal(util.inspect(TzDatabase.instance().getZoneInfos("Europe/Amsterdam")[1]));
 			expect(util.inspect(TzDatabase.instance().getZoneInfo("Europe/Amsterdam", new TimeStruct(-1613826000001))))
 				.to.equal(util.inspect(TzDatabase.instance().getZoneInfos("Europe/Amsterdam")[4]));
@@ -837,6 +851,27 @@ describe("TzDatabase", (): void => {
 			const ts = TimeStruct.fromComponents(1916, 5, 1);
 			expect(TzDatabase.instance().totalOffset("CET", ts.unixMillis).hours()).to.equal(2);
 			expect(TzDatabase.instance().abbreviation("CET", ts.unixMillis)).to.equal("CEST");
+		});
+	});
+
+	describe("Issue #135", (): void => {
+		const offset = (zone: string, iso: string): number => TzDatabase.instance().totalOffset(zone, Date.parse(iso)).minutes();
+		it("should apply rules with AT 24:00 at the end of the day", (): void => {
+			expect(offset("Africa/Cairo", "2026-10-29T12:00:00.000Z")).to.equal(180);
+			expect(offset("Africa/Cairo", "2026-10-29T20:59:59.999Z")).to.equal(180);
+			expect(offset("Africa/Cairo", "2026-10-29T21:00:00.000Z")).to.equal(120);
+			expect(offset("Asia/Tehran", "2017-03-21T12:00:00.000Z")).to.equal(210);
+			expect(offset("Asia/Tehran", "2017-03-21T20:30:00.000Z")).to.equal(270);
+			expect(offset("Asia/Tehran", "2017-09-21T12:00:00.000Z")).to.equal(270);
+			expect(offset("Asia/Amman", "2022-02-24T12:00:00.000Z")).to.equal(120);
+		});
+		it("should work for a rule that takes effect at the end of the year", (): void => {
+			expect(offset("Asia/Dhaka", "2009-12-31T16:59:59.999Z")).to.equal(420);
+			expect(offset("Asia/Dhaka", "2009-12-31T17:00:00.000Z")).to.equal(360);
+		});
+		it("should find the next DST change", (): void => {
+			expect(TzDatabase.instance().nextDstChange("Africa/Cairo", Date.parse("2026-10-01T00:00:00.000Z")))
+				.to.equal(Date.parse("2026-10-29T21:00:00.000Z"));
 		});
 	});
 });

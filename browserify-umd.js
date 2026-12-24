@@ -1,11 +1,10 @@
 "use strict;"
 
 var browserify  = require("browserify");
-var fs = require("fs");
-var mkdirp = require("mkdirp");
-var util = require("util");
+var fs = require("node:fs");
+var util = require("node:util");
 
-mkdirp.sync("./temp");
+fs.mkdirSync("./temp", { recursive: true });
 
 var packageJson = require("./package.json");
 var distOutFileVersioned = util.format("./temp/timezonecomplete.%s.js", packageJson.version);

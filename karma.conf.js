@@ -1,8 +1,8 @@
 // Karma configuration
 // Generated on Sat Feb 20 2016 18:42:47 GMT+0100 (W. Europe Standard Time)
 
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 
 function onPath(command) {
   return (process.env.PATH || '').split(path.delimiter).some(function (dir) {

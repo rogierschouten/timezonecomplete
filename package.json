@@ -32,7 +32,7 @@
   "main": "./dist/lib/index.js",
   "typings": "./dist/lib/index.d.ts",
   "scripts": {
-    "clean": "rimraf ./dist ./temp ./doc/typedoc ./examples/browser-amd-requirejs/timezonecomplete.js ./examples/browser-stand-alone/timezonecomplete.js",
+    "clean": "node clean.js",
     "lint": "eslint --max-warnings 0 src",
     "tsc": "tsc",
     "copy": "cp ./src/test/*.json ./dist/test",
@@ -50,7 +50,7 @@
     "all": "npm run clean && npm run build && npm run test && npm run karma && npm run doc"
   },
   "dependencies": {
-    "tzdata": "1.0.49"
+    "tzdata": "1.0.54"
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "^6.1.1",
@@ -64,15 +64,12 @@
     "coveralls-next": "^6.0.2",
     "crypto-browserify": "file:./stubs/crypto-browserify",
     "eslint": "^10.17.0",
-    "glob": "^7.1.6",
     "karma": "^6.3.2",
     "karma-chrome-launcher": "^3.1.0",
     "karma-firefox-launcher": "^1.3.0",
     "karma-mocha": "^2.0.1",
     "karma-mocha-reporter": "^2.2.5",
-    "mkdirp": "^1.0.4",
     "mocha": "^12.0.3",
-    "rimraf": "^3.0.2",
     "source-map-support": "^0.5.19",
     "typedoc": "^0.28.20",
     "typescript": "~6.0.0",

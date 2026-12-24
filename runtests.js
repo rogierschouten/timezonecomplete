@@ -1,8 +1,8 @@
 
-var exec = require("child_process").exec;
-var path = require("path");
+var exec = require("node:child_process").exec;
+var path = require("node:path");
 var env = process.env;
-var util = require("util");
+var util = require("node:util");
 
 function logItAll(name, error, stdout, stderr) {
 	console.log("");
