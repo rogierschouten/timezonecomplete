@@ -1,6 +1,14 @@
 
 # Changelog
 
+## 5.17.1 (2026-12-24)
+
+* Bugfix: `Period#findFirst()`, `Period#findLast()` and `Period#isBoundary()` for periods in months or years, around the end of the month:
+	* If the reference date is on the 29th, 30th or 31st, `findFirst()` could skip an occurrence. E.g. for a monthly period on the 31st, the first occurrence after March 28th was April 30th instead of March 31st.
+	* `findFirst()` could return a date before the given date, if the given date is on the 29th, 30th or 31st
+	* `findFirst()` could throw an `invalid day` error, or return the wrong day, if the reference date is on another day in UTC than in its own time zone
+	* With `PeriodDst.RegularIntervals`, the time could be an hour off if DST changes at the end of the month
+
 ## 5.17.0 (2026-12-24)
 
 * Add conversion from and to the standard JavaScript [Temporal](./OVERVIEW.md#temporal) objects:
