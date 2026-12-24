@@ -328,7 +328,7 @@ export class Period {
 		let imin: number;
 		let imid: number;
 
-		if (this._intInterval.unit() === TimeUnit.Month || this._intInterval.unit() === TimeUnit.Year) {
+		if (this._isMonthBased()) {
 			return this._findFirstByMonths(fromDate).convert(fromDate.zone());
 		}
 
@@ -686,15 +686,14 @@ export class Period {
 			"The fromDate and referenceDate must both be aware or unaware"
 		);
 		assert(Number.isInteger(count), "Argument.Count", "Count must be an integer number");
-		const normalizedPrev = this._normalizeDay(prev.toZone(this._reference.zone()));
+		if (this._isMonthBased()) {
+			return this._findNextByMonths(prev, count).convert(prev.zone());
+		}
+		const zonedPrev = prev.toZone(this._reference.zone());
 		if (this._intDst === PeriodDst.RegularIntervals) {
-			return this._correctDay(normalizedPrev.add(
-				this._intInterval.amount() * count, this._intInterval.unit())
-			).convert(prev.zone());
+			return zonedPrev.add(this._intInterval.amount() * count, this._intInterval.unit()).convert(prev.zone());
 		} else {
-			return this._correctDay(normalizedPrev.addLocal(
-				this._intInterval.amount() * count, this._intInterval.unit())
-			).convert(prev.zone());
+			return zonedPrev.addLocal(this._intInterval.amount() * count, this._intInterval.unit()).convert(prev.zone());
 		}
 	}
 
@@ -771,7 +770,9 @@ export class Period {
 		const thisIsRegular = (this._intDst === PeriodDst.RegularIntervals || !refZone || refZone.isUtc());
 		const otherIsRegular = (other._intDst === PeriodDst.RegularIntervals || !otherZone || otherZone.isUtc());
 		if (thisIsRegular && otherIsRegular) {
-			return true;
+			// periods in months or years also need to have the same day of the month
+			return !this._isMonthBased()
+				|| other._reference.toZone(this._dayZone()).day() === other._reference.toZone(other._dayZone()).day();
 		}
 		if (this._intDst === other._intDst && refZone && otherZone && refZone.equals(otherZone)) {
 			return true;
@@ -836,7 +837,7 @@ export class Period {
 	private _findFirstByMonths(fromDate: DateTime): DateTime {
 		const ref = this._reference;
 		const from = fromDate.toZone(ref.zone());
-		const months = this._intInterval.amount() * (this._intInterval.unit() === TimeUnit.Year ? 12 : 1);
+		const months = this._intervalMonths();
 		// start in a month before the month of fromDate, so that we cannot miss an occurrence
 		let count = Math.floor(((from.year() - ref.year()) * 12 + from.month() - ref.month()) / months) - 1;
 		let result = this._monthOccurrence(count * months);
@@ -848,6 +849,31 @@ export class Period {
 	}
 
 	/**
+	 * findNext() for intervals in months or years
+	 * @param prev boundary date
+	 * @param count number of periods to add, may be negative
+	 * @return the occurrence that is count periods after prev, not necessarily in the zone of prev
+	 * @throws nothing
+	 */
+	private _findNextByMonths(prev: DateTime, count: number): DateTime {
+		const months = count * this._intervalMonths();
+		const regular = this._measuredInUtc();
+		const ref = this._reference.toZone(this._dayZone());
+		const start = this._normalizeDay(prev.toZone(ref.zone()));
+		const result = regular ? start.add(months, TimeUnit.Month) : start.addLocal(months, TimeUnit.Month);
+		if (ref.day() <= 28) {
+			return result;
+		}
+		// Go back to the day of the reference date, or the end of the month.
+		// Do not use the month of the result, as that may have changed due to DST.
+		const { year, month } = this._addMonths(start, months);
+		return new DateTime(
+			year, month, Math.min(basics.daysInMonth(year, month), ref.day()),
+			result.hour(), result.minute(), result.second(), result.millisecond(), ref.zone()
+		);
+	}
+
+	/**
 	 * Calculates an occurrence directly from the reference date, for intervals in months or years
 	 * @param months number of months after the reference date, may be negative
 	 * @return the occurrence, in the zone of the reference date
@@ -855,14 +881,13 @@ export class Period {
 	 */
 	private _monthOccurrence(months: number): DateTime {
 		const ref = this._reference;
-		if (this._intDst === PeriodDst.RegularIntervals && ref.day() <= 28) {
+		const regular = this._measuredInUtc();
+		if (regular && ref.day() <= 28) {
 			return ref.add(months, TimeUnit.Month);
 		}
-		const monthIndex = ref.year() * 12 + ref.month() - 1 + months;
-		const year = Math.floor(monthIndex / 12);
-		const month = monthIndex - year * 12 + 1;
+		const { year, month } = this._addMonths(ref, months);
 		const day = Math.min(basics.daysInMonth(year, month), ref.day());
-		if (this._intDst === PeriodDst.RegularLocalTime || !this._dstRelevant()) {
+		if (!regular) {
 			return new DateTime(year, month, day, ref.hour(), ref.minute(), ref.second(), ref.millisecond(), ref.zone());
 		}
 		// regular intervals in a zone with DST: same time in UTC as the reference date
@@ -882,17 +907,49 @@ export class Period {
 	}
 
 	/**
-	 * Corrects the difference between _reference and _intReference.
+	 * Returns true for intervals in months or years
 	 * @throws nothing
 	 */
-	private _correctDay(d: DateTime): DateTime {
-		if (this._reference !== this._intReference) {
-			return new DateTime(
-				d.year(), d.month(), Math.min(basics.daysInMonth(d.year(), d.month()), this._reference.day()),
-				d.hour(), d.minute(), d.second(), d.millisecond(), d.zone());
-		} else {
-			return d;
-		}
+	private _isMonthBased(): boolean {
+		return this._intInterval.unit() === TimeUnit.Month || this._intInterval.unit() === TimeUnit.Year;
+	}
+
+	/**
+	 * The length of the interval in months, for intervals in months or years
+	 * @throws nothing
+	 */
+	private _intervalMonths(): number {
+		return this._intInterval.amount() * (this._intInterval.unit() === TimeUnit.Year ? 12 : 1);
+	}
+
+	/**
+	 * Returns true if the difference between UTC and local time matters for intervals in months or years. In zones without DST,
+	 * the interval is regular in both, and then we use local time to get the right day of the month.
+	 * @throws nothing
+	 */
+	private _measuredInUtc(): boolean {
+		return this._intDst === PeriodDst.RegularIntervals && this._dstRelevant();
+	}
+
+	/**
+	 * Returns the zone in which intervals in months or years always have the same day of the month, except for the end of the month.
+	 * Up to the 28th, intervals that are measured in UTC have a fixed day in UTC. After that, a fixed day in the reference zone.
+	 * @throws nothing
+	 */
+	private _dayZone(): TimeZone | undefined {
+		return this._measuredInUtc() && this._reference.day() <= 28 ? TimeZone.utc() : this._reference.zone();
+	}
+
+	/**
+	 * Returns the year and month that are a number of months after the month of the given date
+	 * @param d the date
+	 * @param months number of months to add, may be negative
+	 * @throws nothing
+	 */
+	private _addMonths(d: DateTime, months: number): { year: number; month: number } {
+		const index = d.year() * 12 + d.month() - 1 + months;
+		const year = Math.floor(index / 12);
+		return { year, month: index - year * 12 + 1 };
 	}
 
 	/**
