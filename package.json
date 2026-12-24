@@ -41,8 +41,9 @@
     "minify": "node minify-umd.js",
     "build": "npm run tsc && npm run lint && npm run copy && npm run umd && npm run minify",
     "watch": "tsc --watch",
+    "pretest": "npm run tsc && npm run copy",
     "test": "node ./runtests.js",
-    "cover": "istanbul cover ./node_modules/mocha/bin/_mocha -- ./dist/test/*.js",
+    "cover": "c8 --reporter=lcov --reporter=text-summary mocha \"./dist/test/*.js\"",
     "bundle_tests": "node browserify-karma.js",
     "exec_karma": "karma start --single-run",
     "karma": "npm run bundle_tests && npm run exec_karma",
@@ -53,29 +54,38 @@
   },
   "devDependencies": {
     "@types/chai": "^4.2.12",
-    "@types/lolex": "^5.1.0",
     "@types/mocha": "^10.0.6",
     "@types/node": "^14.14.22",
-    "@types/sinon": "^9.0.4",
     "@types/source-map-support": "^0.5.2",
     "browserify": "^16.5.1",
+    "c8": "^12.0.0",
     "chai": "^4.2.0",
-    "coveralls": "^3.1.0",
+    "coveralls-next": "^6.0.2",
+    "crypto-browserify": "file:./stubs/crypto-browserify",
     "glob": "^7.1.6",
-    "istanbul": "^0.4.5",
     "karma": "^6.3.2",
     "karma-chrome-launcher": "^3.1.0",
     "karma-firefox-launcher": "^1.3.0",
     "karma-mocha": "^2.0.1",
     "karma-mocha-reporter": "^2.2.5",
     "mkdirp": "^1.0.4",
-    "mocha": "^8.1.3",
+    "mocha": "^12.0.3",
     "rimraf": "^3.0.2",
-    "sinon": "^9.0.2",
     "source-map-support": "^0.5.19",
     "tslint": "^6.1.2",
-    "typedoc": "^0.25.12",
+    "typedoc": "^0.28.20",
     "typescript": "~5.3.2",
     "uglify-js": "^3.10.0"
+  },
+  "overrides": {
+    "crypto-browserify": "$crypto-browserify",
+    "glob@^13.0.0": "^15.0.10",
+    "minimatch@^10.0.0": "^11.0.22",
+    "coveralls-next": {
+      "js-yaml": "^4.3.3"
+    },
+    "typedoc": {
+      "minimatch": "^6.2.3"
+    }
   }
 }

@@ -1,0 +1,8 @@
+{
+  "name": "crypto-browserify",
+  "version": "3.12.1",
+  "description": "Stub: replaces browserify's crypto shim, which depends on the unfixable 'elliptic' package",
+  "private": true,
+  "license": "MIT",
+  "main": "index.js"
+}
