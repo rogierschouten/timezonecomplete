@@ -1,0 +1,8 @@
+{
+  "name": "glob",
+  "version": "7.2.3",
+  "description": "Stub: replaces the deprecated glob 7 for karma, using Node.JS functionality",
+  "private": true,
+  "license": "MIT",
+  "main": "index.js"
+}

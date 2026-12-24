@@ -1,0 +1,8 @@
+{
+  "name": "rimraf",
+  "version": "3.0.2",
+  "description": "Stub: replaces the deprecated rimraf 3 for karma, using Node.JS functionality",
+  "private": true,
+  "license": "MIT",
+  "main": "index.js"
+}
