@@ -1,6 +1,10 @@
 
 # Changelog
 
+## 5.17.2 (2026-12-24)
+
+Recover from failed publish of 5.17.1
+
 ## 5.17.1 (2026-12-24)
 
 * Bugfix: `Period#findFirst()`, `Period#findLast()` and `Period#isBoundary()` for periods in months or years, around the end of the month:
