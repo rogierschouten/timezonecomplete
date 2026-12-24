@@ -6,9 +6,17 @@
 
 * Apply 'max' rules that start more than a year after the last other rule (Cairo, Haiti) - #136 thank you @bardrop
 * Issue #135: DST rules with a time of 24:00 took effect 24 hours early (e.g. Cairo, Tehran, Amman)
-* Update tzdata to 1.0.54
+* Update tzdata to 1.0.56
 * fix npm audit issues
 * fix deprecation errors
+* fix for: changes take effect at the wrong moment: the UNTIL value of a zone entry is a local time in the tz database, but the library treats it as UTC.
+  E.g. Europe/Moscow 2014, Europe/Volgograd 2020, Pacific/Norfolk 2015. This needs tzdata 1.0.56 or later, which contains the actual UTC time.
+* A DST change that coincides with a zone change takes effect immediately (e.g. Europe/Moscow 1991, America/Argentina/Buenos_Aires 1999)
+* Fix conversion of local times around zone changes, also for zones without DST
+* Fix abbreviations without DST (`dstDependent = false`) around zone changes
+* Note: the bugfixes above change some values if you use `TzDatabase` directly:
+	* `RuleInfo#atHour` can now be 24 or more, meaning a time on the next day. Previously, 24 was returned as 0. `RuleInfo#effectiveDate()` takes this into account.
+	* `ZoneInfo#until` is now the actual UTC time, as documented. If you subtracted the zone offset from it yourself, remove that correction.
 
 
 ## 5.15.1 (2026-06-05)

@@ -400,7 +400,8 @@ export class ZoneInfo {
 
 		/**
 		 * Until timestamp in unix utc millis. The zone info is valid up to
-		 * and excluding this timestamp.
+		 * and excluding this timestamp. Note that the UNTIL column in the TZ database is usually a local time;
+		 * the tzdata modules contain the UTC time that it represents since version 1.0.56.
 		 * Note this value can be undefined (for the first rule)
 		 */
 		public until?: number
@@ -861,43 +862,44 @@ export class TzDatabase {
 	 */
 	public normalizeLocal(zoneName: string, localTime: TimeStruct, opt?: NormalizeOption): TimeStruct;
 	public normalizeLocal(zoneName: string, a: TimeStruct | number, opt: NormalizeOption = NormalizeOption.Up): TimeStruct | number {
-		if (this.hasDst(zoneName)) {
-			const localTime: TimeStruct = (typeof a === "number" ? new TimeStruct(a) : a);
-			// local times behave like this during DST changes:
-			// forward change (1h):   0 1 3 4 5
-			// forward change (2h):   0 1 4 5 6
-			// backward change (1h):  1 2 2 3 4
-			// backward change (2h):  1 2 1 2 3
+		const localTime: TimeStruct = (typeof a === "number" ? new TimeStruct(a) : a);
+		// local times behave like this during DST changes:
+		// forward change (1h):   0 1 3 4 5
+		// forward change (2h):   0 1 4 5 6
+		// backward change (1h):  1 2 2 3 4
+		// backward change (2h):  1 2 1 2 3
 
-			// Therefore, binary searching is not possible.
-			// Instead, we should check the DST forward transitions within a window around the local time
+		// Therefore, binary searching is not possible.
+		// Instead, we should check the DST forward transitions within a window around the local time
 
-			// get all transitions (note this includes fake transition rules for zone offset changes)
+		// get all transitions (note this includes fake transition rules for zone offset changes)
 
-			const zone = this._getZoneTransitions(zoneName);
-			const transitions: ZoneTransition[] = zone.transitionsInYears(localTime.components.year - 1, localTime.components.year + 1);
+		const zone = this._getZoneTransitions(zoneName);
+		const transitions: ZoneTransition[] = zone.transitionsInYears(localTime.components.year - 1, localTime.components.year + 1);
 
-			// find the DST forward transitions
-			let prev: Duration = Duration.hours(0);
-			for (const transition of transitions) {
-				const offset = transition.newState.dstOffset.add(transition.newState.standardOffset);
-				// forward transition?
-				if (offset.greaterThan(prev)) {
-					const localBefore: number = transition.atUtc.unixMillis + prev.milliseconds();
-					const localAfter: number = transition.atUtc.unixMillis + offset.milliseconds();
-					if (localTime.unixMillis >= localBefore && localTime.unixMillis < localAfter) {
-						const forwardChange = offset.sub(prev);
-						// non-existing time
-						const factor: number = (opt === NormalizeOption.Up ? 1 : -1);
-						const resultMillis = localTime.unixMillis + factor * forwardChange.milliseconds();
-						return (typeof a === "number" ? resultMillis : new TimeStruct(resultMillis));
-					}
-				}
-				prev = offset;
+		// find the DST forward transitions
+		let prev: Duration | undefined;
+		for (const transition of transitions) {
+			if (!prev && isNear(transition.atUtc, localTime)) {
+				prev = zone.offsetBefore(transitions, localTime);
 			}
-
-			// no non-existing time
+			const offset = transition.newState.dstOffset.add(transition.newState.standardOffset);
+			// forward transition?
+			if (prev && offset.greaterThan(prev)) {
+				const localBefore: number = transition.atUtc.unixMillis + prev.milliseconds();
+				const localAfter: number = transition.atUtc.unixMillis + offset.milliseconds();
+				if (localTime.unixMillis >= localBefore && localTime.unixMillis < localAfter) {
+					const forwardChange = offset.sub(prev);
+					// non-existing time
+					const factor: number = (opt === NormalizeOption.Up ? 1 : -1);
+					const resultMillis = localTime.unixMillis + factor * forwardChange.milliseconds();
+					return (typeof a === "number" ? resultMillis : new TimeStruct(resultMillis));
+				}
+			}
+			prev = offset;
 		}
+
+		// no non-existing time
 		return (typeof a === "number" ? a : a.clone());
 	}
 
@@ -946,23 +948,32 @@ export class TzDatabase {
 	public abbreviation(zoneName: string, utcTime: TimeStruct | number, dstDependent: boolean = true): string {
 		const u: TimeStruct = typeof utcTime === "number" ? new TimeStruct(utcTime) : utcTime;
 		const zone = this._getZoneTransitions(zoneName);
-		if (dstDependent) {
-			const state: ZoneState = zone.stateAt(u);
+		const state: ZoneState = zone.stateAt(u);
+		if (dstDependent || state.dstOffset.zero()) {
 			return state.abbreviation;
-		} else {
-			let lastNonDst: string = zone.initialState.dstOffset.milliseconds() === 0 ? zone.initialState.abbreviation : "";
-			let iterator = zone.findFirst();
-			if (iterator?.transition.newState.dstOffset.milliseconds() === 0) {
-				lastNonDst = iterator.transition.newState.abbreviation;
-			}
-			while (iterator && iterator.transition.atUtc <= u) {
-				iterator = zone.findNext(iterator);
-				if (iterator?.transition.newState.dstOffset.milliseconds() === 0) {
-					lastNonDst = iterator.transition.newState.abbreviation;
+		}
+		// find the closest state without DST: the first one after the given time, otherwise the last one before it.
+		// Prefer states with the same standard offset, because the zone can change at the start or end of DST
+		let lastNonDst: string = "";
+		let lastSameOffset: string | undefined;
+		const check = (s: ZoneState): void => {
+			if (s.dstOffset.zero()) {
+				lastNonDst = s.abbreviation;
+				if (s.standardOffset.equals(state.standardOffset)) {
+					lastSameOffset = s.abbreviation;
 				}
 			}
-			return lastNonDst;
+		};
+		check(zone.initialState);
+		let iterator = zone.findFirst();
+		while (iterator) {
+			check(iterator.transition.newState);
+			if (iterator.transition.atUtc > u) {
+				break;
+			}
+			iterator = zone.findNext(iterator);
 		}
+		return lastSameOffset ?? lastNonDst;
 	}
 
 	/**
@@ -1037,8 +1048,10 @@ export class TzDatabase {
 		if (prev) {
 			// special care during backward change: take first occurrence of local time
 			const prevOffset = prev.newState.dstOffset.add(prev.newState.standardOffset);
-			const prevPrevOffset = prevPrev ? prevPrev.newState.dstOffset.add(prevPrev.newState.standardOffset) : undefined;
-			if (prevPrev && prevPrevOffset !== undefined && prevPrevOffset.greaterThan(prevOffset)) {
+			const prevPrevOffset = prevPrev
+				? prevPrev.newState.dstOffset.add(prevPrev.newState.standardOffset)
+				: (isNear(prev.atUtc, normalizedTm) ? zone.offsetBefore(transitions, normalizedTm) : undefined);
+			if (prevPrevOffset?.greaterThan(prevOffset)) {
 				// backward change
 				const diff = prevPrevOffset.sub(prevOffset);
 				if (normalizedTm.unixMillis >= prev.atUtc.unixMillis + prevOffset.milliseconds()
@@ -1052,8 +1065,7 @@ export class TzDatabase {
 				return prevOffset.clone();
 			}
 		} else {
-			const state = zone.stateAt(normalizedTm);
-			return state.dstOffset.add(state.standardOffset);
+			return zone.offsetBefore(transitions, normalizedTm);
 		}
 	}
 
@@ -2173,6 +2185,16 @@ class CachedZoneTransitions {
 	}
 
 	/**
+	 * The total offset just before the first of the given transitions
+	 * @param transitions result of transitionsInYears()
+	 * @param time any time in those years, used if there are no transitions
+	 */
+	public offsetBefore(transitions: ZoneTransition[], time: TimeStruct): Duration {
+		const state = this.stateAt(transitions.length > 0 ? new TimeStruct(transitions[0].atUtc.unixMillis - 1) : time);
+		return state.dstOffset.add(state.standardOffset);
+	}
+
+	/**
 	 * The transitions in year [start, end)
 	 * @param start start year (inclusive)
 	 * @param end end year (exclusive)
@@ -2336,7 +2358,7 @@ class CachedZoneTransitions {
 					if (!rule) {
 						return throwError("InvalidTimeZoneData", `Zone '${zoneName}' refers to non-existing rule '${zoneInfo.ruleName}'`);
 					}
-					const t = this._zoneTransitions(prevUntil, zoneInfo, rule);
+					const t = this._zoneTransitions(prevUntil, prevState, zoneInfo, rule);
 					transitions = transitions.concat(t);
 					prevRules = rule;
 				} break;
@@ -2354,10 +2376,16 @@ class CachedZoneTransitions {
 	 * The result always contains an initial transition at fromUtc that signals the switch to this rule set
 	 *
 	 * @param fromUtc previous zone sub-record UNTIL time; undefined for first zone record
+	 * @param prevState zone state just before fromUtc
 	 * @param zoneInfo the current zone sub-record
 	 * @param rule the corresponding rule transitions
 	 */
-	private _zoneTransitions(fromUtc: TimeStruct | undefined, zoneInfo: ZoneInfo, rule: CachedRuleTransitions): ZoneTransition[] {
+	private _zoneTransitions(
+		fromUtc: TimeStruct | undefined,
+		prevState: ZoneState,
+		zoneInfo: ZoneInfo,
+		rule: CachedRuleTransitions
+	): ZoneTransition[] {
 		// from tz-how-to.html:
 		// One wrinkle, not fully explained in zic.8.txt, is what happens when switching to a named rule. To what values should the SAVE and
 		// LETTER data be initialized?
@@ -2402,7 +2430,10 @@ class CachedZoneTransitions {
 		let effective: TimeStruct | undefined = iterator?.transition && ruleTransitionUtc(iterator.transition, zoneInfo.gmtoff, prevDst);
 		while (
 			iterator && effective &&
-			((zoneInfo.until && effective.unixMillis < zoneInfo.until) || (!zoneInfo.until && !iterator.final))
+			(zoneInfo.until
+				? effective.unixMillis < zoneInfo.until
+				// the zone record can start when only 'max' rules remain, then continue to the first one after the start
+				: (!iterator.final || (fromUtc !== undefined && result[result.length - 1].atUtc <= fromUtc)))
 		) {
 			prevDst = iterator.transition.newState.dstOffset;
 			result.push({
@@ -2416,6 +2447,27 @@ class CachedZoneTransitions {
 			});
 			iterator = rule.findNext(iterator);
 			effective = iterator && ruleTransitionUtc(iterator.transition, zoneInfo.gmtoff, prevDst);
+		}
+
+		if (fromUtc !== undefined) {
+			// the rule set was applied from its start to find the DST offset at fromUtc: drop what happened before that
+			const currentIndex = result.filter((t: ZoneTransition): boolean => t.atUtc <= fromUtc).length - 1;
+			result.splice(0, currentIndex);
+			result[0].atUtc = fromUtc;
+
+			// A zone change can coincide with a DST change, e.g. Europe/Moscow changed from +3 to +2 with DST at 1991-03-31 02:00 local
+			// time. The DST change is then calculated from the new standard offset and seems to happen later, while the clock already
+			// reached its local time before the zone change. Like the zic compiler, let the DST change take effect immediately in that case.
+			if (result.length > 1) {
+				const [current, next] = result;
+				const localBefore = fromUtc.unixMillis + prevState.standardOffset.milliseconds() + prevState.dstOffset.milliseconds();
+				const localNext = next.atUtc.unixMillis
+					+ current.newState.standardOffset.milliseconds() + current.newState.dstOffset.milliseconds();
+				if (localNext <= localBefore) {
+					next.atUtc = fromUtc;
+					result.shift();
+				}
+			}
 		}
 
 		return result;
@@ -2482,4 +2534,11 @@ function ruleTransitionUtc(transition: RuleTransition, standardOffset: Duration,
 			return new TimeStruct(millis);
 		}
 	}
+}
+
+/**
+ * Whether a local time is close enough to a UTC time that they could be the same moment in some time zone
+ */
+function isNear(utc: TimeStruct, local: TimeStruct): boolean {
+	return Math.abs(utc.unixMillis - local.unixMillis) <= 48 * 3600 * 1000;
 }

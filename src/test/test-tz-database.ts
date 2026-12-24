@@ -243,7 +243,7 @@ describe("TzDatabase", (): void => {
 					Duration.hours(0),
 					"",
 					"LMT",
-					-2840140800000
+					-2840141850000
 				),
 				new ZoneInfo(
 					Duration.minutes(17.5),
@@ -251,7 +251,7 @@ describe("TzDatabase", (): void => {
 					Duration.hours(0),
 					"",
 					"BMT",
-					-2450994150000
+					-2450995200000
 				),
 				new ZoneInfo(
 					Duration.minutes(-0),
@@ -267,7 +267,7 @@ describe("TzDatabase", (): void => {
 					Duration.hours(0),
 					"",
 					"CET",
-					-1693699200000
+					-1693702800000
 				),
 				new ZoneInfo(
 					Duration.minutes(60),
@@ -291,7 +291,7 @@ describe("TzDatabase", (): void => {
 					Duration.hours(0),
 					"C-Eur",
 					"CE%sT",
-					-799286400000
+					-799293600000
 				),
 				new ZoneInfo(
 					Duration.minutes(60),
@@ -299,7 +299,7 @@ describe("TzDatabase", (): void => {
 					Duration.hours(0),
 					"Belgium",
 					"CE%sT",
-					220924800000
+					220921200000
 				),
 				new ZoneInfo(
 					Duration.minutes(60),
@@ -410,9 +410,9 @@ describe("TzDatabase", (): void => {
 
 	describe("getZoneInfo()", (): void => {
 		it("should work", (): void => {
-			expect(util.inspect(TzDatabase.instance().getZoneInfo("Europe/Amsterdam", new TimeStruct(-2840140800001))))
+			expect(util.inspect(TzDatabase.instance().getZoneInfo("Europe/Amsterdam", new TimeStruct(-2840141850001))))
 				.to.equal(util.inspect(TzDatabase.instance().getZoneInfos("Europe/Amsterdam")[0]));
-			expect(util.inspect(TzDatabase.instance().getZoneInfo("Europe/Amsterdam", new TimeStruct(-2840140800000))))
+			expect(util.inspect(TzDatabase.instance().getZoneInfo("Europe/Amsterdam", new TimeStruct(-2840141850000))))
 				.to.equal(util.inspect(TzDatabase.instance().getZoneInfos("Europe/Amsterdam")[1]));
 			expect(util.inspect(TzDatabase.instance().getZoneInfo("Europe/Amsterdam", new TimeStruct(-1613826000001))))
 				.to.equal(util.inspect(TzDatabase.instance().getZoneInfos("Europe/Amsterdam")[4]));
@@ -561,7 +561,7 @@ describe("TzDatabase", (): void => {
 		it("should work around zone changes", (): void => {
 			TzDatabase.init(testData);
 			try {
-				expect(TzDatabase.instance().abbreviation("TEST/ImmediateRule", new TimeStruct(1388534399999))).
+				expect(TzDatabase.instance().abbreviation("TEST/ImmediateRule", new TimeStruct(1388530799999))).
 					to.equal("TIR");
 				expect(TzDatabase.instance().abbreviation("TEST/ImmediateRule", new TimeStruct(1388534400000))).
 					to.equal("TST");
@@ -572,7 +572,7 @@ describe("TzDatabase", (): void => {
 			}
 		});
 		it("should work for zones that have a fixed DST offset", (): void => {
-			expect(TzDatabase.instance().abbreviation("Africa/Algiers", new TimeStruct(-1855958400001))).to.equal("PMT");
+			expect(TzDatabase.instance().abbreviation("Africa/Algiers", new TimeStruct(-1855958961001))).to.equal("PMT");
 		});
 		it("should ignore DST if required so", (): void => {
 			expect(TzDatabase.instance().abbreviation("Europe/Amsterdam", (TimeStruct.fromComponents(2014, 3, 30, 1, 0, 0, 0)), false)).
@@ -872,6 +872,84 @@ describe("TzDatabase", (): void => {
 		it("should find the next DST change", (): void => {
 			expect(TzDatabase.instance().nextDstChange("Africa/Cairo", Date.parse("2026-10-01T00:00:00.000Z")))
 				.to.equal(Date.parse("2026-10-29T21:00:00.000Z"));
+		});
+	});
+
+	describe("zone changes (UNTIL column)", (): void => {
+		const offset = (zone: string, utcMillis: number): number => TzDatabase.instance().totalOffset(zone, utcMillis).minutes();
+		const expectChange = (zone: string, iso: string, before: number, after: number): void => {
+			const at = Date.parse(iso);
+			expect(offset(zone, at - 1), `${zone} before ${iso}`).to.equal(before);
+			expect(offset(zone, at), `${zone} at ${iso}`).to.equal(after);
+			expect(TzDatabase.instance().nextDstChange(zone, at - 1), `${zone} next change`).to.equal(at);
+		};
+		const intlOffset = (zone: string, utcMillis: number): number => {
+			const parts: { [type: string]: number } = {};
+			for (const part of new Intl.DateTimeFormat("en-US", {
+				timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric",
+				hour: "numeric", minute: "numeric", second: "numeric"
+			}).formatToParts(new Date(utcMillis))) {
+				parts[part.type] = parseInt(part.value, 10);
+			}
+			return (Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) - utcMillis) / 60000;
+		};
+
+		it("should treat UNTIL as local time", (): void => {
+			expectChange("Europe/Moscow", "2014-10-25T22:00:00.000Z", 240, 180);
+			expectChange("Europe/Volgograd", "2020-12-26T22:00:00.000Z", 240, 180);
+			expectChange("Pacific/Norfolk", "2015-10-03T14:30:00.000Z", 690, 660);
+		});
+		it("should match Intl.DateTimeFormat around zone changes", (): void => {
+			for (const [zone, iso] of [
+				["Europe/Moscow", "2014-10-25T22:00:00.000Z"],
+				["Europe/Volgograd", "2020-12-26T22:00:00.000Z"],
+				["Pacific/Norfolk", "2015-10-03T14:30:00.000Z"]
+			]) {
+				for (let minutes = -24 * 60; minutes <= 24 * 60; minutes += 30) {
+					const at = Date.parse(iso) + minutes * 60000;
+					expect(offset(zone, at), `${zone} ${new Date(at).toISOString()}`).to.equal(intlOffset(zone, at));
+				}
+			}
+		});
+		it("should take DST before the change into account", (): void => {
+			// UNTIL 2011-11-01 00:00 local time, with DST from a rule set: standard offset -3:30 -> -4:00
+			const at = Date.parse("2011-11-01T03:00:00.000Z");
+			expect(TzDatabase.instance().standardOffset("America/Goose_Bay", at - 60000 * 30 - 1).minutes()).to.equal(-240);
+		});
+		it("should handle UNTIL in UTC", (): void => {
+			expectChange("Europe/London", "1971-10-31T02:00:00.000Z", 60, 0);
+			expectChange("Europe/Istanbul", "2015-11-08T01:00:00.000Z", 180, 120);
+			expectChange("Antarctica/Casey", "2012-02-21T17:00:00.000Z", 660, 480);
+		});
+		it("should handle UNTIL in standard time", (): void => {
+			expectChange("Asia/Dushanbe", "1991-09-08T21:00:00.000Z", 360, 300);
+		});
+		it("should let a DST change that coincides with a zone change take effect immediately", (): void => {
+			// +3 to +2 with DST at the same local time: the offset stays the same
+			for (const iso of ["1991-03-30T22:59:59.999Z", "1991-03-30T23:00:00.000Z", "1991-03-30T23:59:59.999Z", "1991-03-31T00:00:00.000Z"]) {
+				expect(offset("Europe/Moscow", Date.parse(iso)), iso).to.equal(180);
+			}
+			expectChange("America/Argentina/Buenos_Aires", "2000-03-03T03:00:00.000Z", -180, -180);
+		});
+		it("should work for a zone record that starts when only 'max' rules remain", (): void => {
+			expect(offset("America/Goose_Bay", Date.parse("2011-11-06T04:59:59.999Z"))).to.equal(-180);
+			expect(offset("America/Goose_Bay", Date.parse("2011-11-06T06:00:00.000Z"))).to.equal(-240);
+		});
+		it("should convert local times around a zone change", (): void => {
+			const local = (zone: string, iso: string): number => TzDatabase.instance().totalOffsetLocal(zone, Date.parse(iso)).minutes();
+			// backward: 01:00 - 02:00 occurs twice, use the first
+			expect(local("Europe/Moscow", "2014-10-26T00:59:59.999Z")).to.equal(240);
+			expect(local("Europe/Moscow", "2014-10-26T01:30:00.000Z")).to.equal(240);
+			expect(local("Europe/Moscow", "2014-10-26T02:00:00.000Z")).to.equal(180);
+			// backward, zone without DST
+			expect(local("Africa/Khartoum", "2017-10-31T23:30:00.000Z")).to.equal(180);
+			expect(local("Africa/Khartoum", "2017-11-01T00:00:00.000Z")).to.equal(120);
+			// forward, zone without DST: 00:00 - 01:00 does not exist
+			expect(TzDatabase.instance().normalizeLocal("Africa/Bissau", Date.parse("1975-01-01T00:30:00.000Z")))
+				.to.equal(Date.parse("1975-01-01T01:30:00.000Z"));
+		});
+		it("should use the non-DST abbreviation of the current standard offset", (): void => {
+			expect(TzDatabase.instance().abbreviation("Africa/Algiers", Date.parse("1977-07-15T00:00:00.000Z"), false)).to.equal("WET");
 		});
 	});
 });
