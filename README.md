@@ -22,6 +22,7 @@ Try for example to convert some edge case timestamps back and forth between loca
   * **Periods** with regular UTC or regular local time repetition
   * **Utility functions** for determining leap years, determining the last Monday of the month etc.
   * **Formatting and parsing** of dates using [LDML format strings](./doc/LDML.md)
+  * **Conversion** from and to the standard JavaScript [Temporal](./doc/OVERVIEW.md#temporal) objects
   * Ability to use with Node.JS as well as in a browser (CommonJS, AMD)
 * Good test coverage
 * Under active development by a company who have an interest in keeping it up to date

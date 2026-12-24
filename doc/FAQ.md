@@ -30,6 +30,9 @@ var datetime2 = new tc.DateTime(jsDate2, tc.DateFunctions.GetUTC, tc.zone("Ameri
 
 ```
 
+### How do I convert from and to Temporal?
+Use the `toTemporal()` and `fromTemporal()` methods of `DateTime` and `Duration`. See [Temporal](./OVERVIEW.md#temporal).
+
 ### Dates in GMT+5 zone are five hours behind GMT instead of ahead
 
 This is a peculiarity of the IANA time zone database: the zones with names `GMT+N` are reversed with what you'd expect. From the IANA database file 'etcetera':

@@ -15,6 +15,10 @@ export * from "./javascript";
 export * from "./locale";
 export * from "./parse";
 export * from "./period";
+export {
+	TemporalDuration, TemporalDurationLike, TemporalPlainDateTime, TemporalPlainDateTimeLike, TemporalZonedDateTime,
+	TemporalZonedDateTimeLike
+} from "./temporal";
 export * from "./timesource";
 export * from "./timezone";
 export {

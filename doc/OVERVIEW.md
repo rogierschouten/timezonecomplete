@@ -587,6 +587,67 @@ d5.max(d6); // returns a clone of d6
 
 ```
 
+## Temporal
+
+Newer JavaScript environments have [Temporal](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal), the standard replacement for the Date class. You can convert `DateTime` and `Duration` objects from and to Temporal objects.
+
+```javascript
+// an aware DateTime becomes a Temporal.ZonedDateTime
+var zoned = new tc.DateTime("2026-07-01T12:00:00 Europe/Amsterdam").toTemporal(); // 2026-07-01T12:00:00+02:00[Europe/Amsterdam]
+
+// an unaware DateTime becomes a Temporal.PlainDateTime
+var plain = new tc.DateTime("2026-07-01T12:00:00").toTemporal(); // 2026-07-01T12:00:00
+
+// and back
+tc.DateTime.fromTemporal(zoned); // 2026-07-01T12:00:00.000 Europe/Amsterdam
+tc.DateTime.fromTemporal(plain); // 2026-07-01T12:00:00.000
+
+// durations
+tc.hours(1.5).toTemporal(); // PT1H30M
+tc.Duration.fromTemporal(Temporal.Duration.from("PT1H30M")); // 90 minutes
+```
+
+### Temporal support
+
+`toTemporal()` needs a global `Temporal` object. If there is none, it throws a `timezonecomplete.NotFound.Temporal` error. In that case, install a polyfill and make it global, for example:
+
+```javascript
+globalThis.Temporal = require("temporal-polyfill").Temporal;
+```
+
+`fromTemporal()` also works without a global `Temporal` object.
+
+In TypeScript, the results have the standard Temporal types if you use TypeScript 6 or higher with `esnext` or `esnext.temporal` in the `lib` compiler option. Otherwise, they are `any`. For a `DateTime`, use `instanceof` to tell the two possible types apart:
+
+```typescript
+const t = myDateTime.toTemporal();
+if (t instanceof Temporal.ZonedDateTime) {
+	console.log(t.timeZoneId);
+}
+```
+
+### DateTime conversion
+
+* The moment in time always stays the same. However, Temporal uses the time zone data of the JavaScript environment, not the tzdata module. If one is newer than the other, the local time can differ.
+* `localtime` becomes the actual time zone of the computer, e.g. `Europe/Amsterdam`. It does not change back to `localtime` when you convert it back.
+* Temporal has no time zones without Daylight Saving Time, like `tc.zone("Europe/Amsterdam", false)`. Converting such a DateTime throws a `timezonecomplete.TemporalConversion` error, unless the zone has no DST anyway. Convert to a fixed offset first: `d.toZone(tc.zone(d.offset())).toTemporal()`.
+* DateTime has a precision of milliseconds, so `fromTemporal()` cuts off microseconds and nanoseconds. It also converts other calendars to the ISO 8601 calendar.
+
+### Duration conversion
+
+A `tc.Duration` has one unit and can have a fractional amount. A `Temporal.Duration` has several units and only whole amounts. Durations are only converted if that is exact (apart from rounding to milliseconds). Otherwise, you get a `timezonecomplete.TemporalConversion` error.
+
+| tc.Duration | Temporal.Duration |
+|---|---|
+| `tc.hours(36)` | `PT36H` |
+| `tc.hours(1.5)` | `PT1H30M` (converts back to 90 minutes) |
+| `tc.years(1.5)` | `P18M` |
+| `tc.days(1.5)`, `tc.months(0.5)` | error: the length of a day or month varies |
+| error: does not fit in one unit | `P1M2D`, `P1DT12H` |
+
+Note that `Temporal.ZonedDateTime#add()` treats days, weeks, months and years like `DateTime#addLocal()` does, i.e. it keeps the local time the same. `DateTime#add()` calculates in UTC, so a day is always 24 hours there.
+
+
 ## Periods
 
 We had a need for regularly scheduling a task. However if you think about it, what does it mean to run something every 12 hours? Does that mean it happens at the same local time every day? Or does it happen at regular intervals, shifting with DST?  The former means that the intervals are not always 12 hours. The latter means that it doesn't occur at the same time always.

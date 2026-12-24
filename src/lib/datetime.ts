@@ -16,6 +16,10 @@ import { DateFunctions } from "./javascript";
 import { PartialLocale } from "./locale";
 import * as math from "./math";
 import * as parseFuncs from "./parse";
+import {
+	getTemporal, isTemporalPlainDateTimeLike, isTemporalZonedDateTimeLike, TemporalPlainDateTime, TemporalPlainDateTimeLike,
+	TemporalZonedDateTime, TemporalZonedDateTimeLike
+} from "./temporal";
 import { RealTimeSource, TimeSource } from "./timesource";
 import { TimeZone, TimeZoneKind } from "./timezone";
 import { NormalizeOption } from "./tz-database";
@@ -180,6 +184,32 @@ export class DateTime {
 		assert(Number.isFinite(n), "Argument.N", "invalid number");
 		const unixTimestamp = Math.round((n - 25569) * 24 * 60 * 60 * 1000);
 		return new DateTime(unixTimestamp, timeZone);
+	}
+
+	/**
+	 * Create a DateTime from a standard JavaScript Temporal object:
+	 * - a `Temporal.ZonedDateTime` gives an aware DateTime for the same moment in time, in the same time zone
+	 * - a `Temporal.PlainDateTime` gives an unaware DateTime with the same date and time
+	 *
+	 * Microseconds and nanoseconds are cut off, and the result always uses the ISO 8601 calendar.
+	 * Objects from a Temporal polyfill are accepted too, even if there is no global Temporal object.
+	 *
+	 * @param value the Temporal object
+	 * @returns a DateTime
+	 * @throws timezonecomplete.Argument.Value if value is not a Temporal.ZonedDateTime or Temporal.PlainDateTime
+	 * @throws timezonecomplete.NotFound.Zone if the time zone doesn't exist in the time zone database
+	 */
+	public static fromTemporal(value: TemporalZonedDateTimeLike | TemporalPlainDateTimeLike): DateTime {
+		if (isTemporalZonedDateTimeLike(value)) {
+			// go through UTC because the local time can be ambiguous
+			return new DateTime(value.epochMilliseconds, TimeZone.zone(0)).toZone(TimeZone.zone(value.timeZoneId));
+		}
+		assert(
+			isTemporalPlainDateTimeLike(value), "Argument.Value",
+			"DateTime.fromTemporal(): expect a Temporal.ZonedDateTime or a Temporal.PlainDateTime"
+		);
+		const iso = value.withCalendar("iso8601");
+		return new DateTime(iso.year, iso.month, iso.day, iso.hour, iso.minute, iso.second, iso.millisecond);
 	}
 
 	/**
@@ -837,6 +867,42 @@ export class DateTime {
 			this.year(), this.month() - 1, this.day(),
 			this.hour(), this.minute(), this.second(), this.millisecond()
 		);
+	}
+
+	/**
+	 * Convert to a standard JavaScript Temporal object:
+	 * - an aware DateTime gives a `Temporal.ZonedDateTime` for the same moment in time, in the same time zone.
+	 *   For the "localtime" zone, that is the current time zone of the computer.
+	 * - an unaware DateTime gives a `Temporal.PlainDateTime` with the same date and time
+	 *
+	 * Temporal uses the time zone data of the JavaScript environment instead of the tzdata module. If these are different
+	 * versions, the moment in time is still the same but the local time may differ.
+	 *
+	 * Needs a global Temporal object: either a JavaScript environment that supports it, or a polyfill.
+	 *
+	 * @returns a `Temporal.ZonedDateTime` or a `Temporal.PlainDateTime`
+	 * @throws timezonecomplete.NotFound.Temporal if there is no global Temporal object
+	 * @throws timezonecomplete.TemporalConversion if Temporal does not support the time zone or the date. This includes
+	 *         zones "without DST", unless the zone has no DST anyway.
+	 */
+	public toTemporal(): TemporalZonedDateTime | TemporalPlainDateTime {
+		const temporal = getTemporal();
+		const zone = this._zone;
+		if (!zone) {
+			return convertError("TemporalConversion", () => new temporal.PlainDateTime(
+				this.year(), this.month(), this.day(), this.hour(), this.minute(), this.second(), this.millisecond()
+			));
+		}
+		assert(
+			zone.kind() !== TimeZoneKind.Proper || zone.dst() || !zone.hasDst(), "TemporalConversion",
+			`DateTime.toTemporal(): Temporal does not support time zones without DST: '${zone.toString()}'. `
+			+ "Convert to a zone with a fixed offset first"
+		);
+		return convertError("TemporalConversion", () => {
+			// note: not Temporal.Now.timeZoneId() because that can return "Etc/Unknown", which Temporal does not accept
+			const zoneId = zone.kind() === TimeZoneKind.Local ? temporal.Now.zonedDateTimeISO().timeZoneId : zone.name();
+			return temporal.Instant.fromEpochMilliseconds(this.unixUtcMillis()).toZonedDateTimeISO(zoneId);
+		});
 	}
 
 	/**

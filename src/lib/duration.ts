@@ -9,7 +9,10 @@
 import assert from "./assert";
 import { TimeUnit } from "./basics";
 import * as basics from "./basics";
+import { convertError } from "./error";
+import * as math from "./math";
 import * as strings from "./strings";
+import { getTemporal, isTemporalDurationLike, TemporalDuration, TemporalDurationLike } from "./temporal";
 
 
 /**
@@ -176,6 +179,52 @@ export class Duration {
 	 */
 	public static milliseconds(amount: number): Duration {
 		return new Duration(amount, TimeUnit.Millisecond);
+	}
+
+	/**
+	 * Create a Duration from a standard JavaScript `Temporal.Duration`.
+	 *
+	 * A Duration has only one unit, so the result has the smallest unit that is used in the given value,
+	 * e.g. 1 hour and 30 minutes becomes 90 minutes, and 1 year and 6 months becomes 18 months.
+	 * Microseconds and nanoseconds become fractional milliseconds.
+	 *
+	 * Years/months, weeks/days, and hours or smaller units cannot be converted into each other without knowing the date.
+	 * Therefore a value that mixes these, e.g. 1 month and 2 days, causes an error.
+	 *
+	 * Objects from a Temporal polyfill are accepted too, even if there is no global Temporal object.
+	 *
+	 * @param value the Temporal.Duration
+	 * @returns a Duration
+	 * @throws timezonecomplete.Argument.Value if value is not a Temporal.Duration
+	 * @throws timezonecomplete.TemporalConversion if the value cannot be expressed exactly in one unit
+	 */
+	public static fromTemporal(value: TemporalDurationLike): Duration {
+		assert(isTemporalDurationLike(value), "Argument.Value", "Duration.fromTemporal(): expect a Temporal.Duration");
+		const milliseconds = value.milliseconds + value.microseconds / 1e3 + value.nanoseconds / 1e6;
+		const hasMonths = value.years !== 0 || value.months !== 0;
+		const hasDays = value.weeks !== 0 || value.days !== 0;
+		const hasTime = value.hours !== 0 || value.minutes !== 0 || value.seconds !== 0 || milliseconds !== 0;
+		assert(
+			[hasMonths, hasDays, hasTime].filter((b: boolean): boolean => b).length <= 1, "TemporalConversion",
+			`Duration.fromTemporal(): cannot express '${value.toString()}' in one unit. `
+			+ "Convert the years/months, the weeks/days and the time separately"
+		);
+		if (hasMonths) {
+			return value.months !== 0 ? Duration.months(value.years * 12 + value.months) : Duration.years(value.years);
+		}
+		if (hasDays) {
+			return value.days !== 0 ? Duration.days(value.weeks * 7 + value.days) : new Duration(value.weeks, TimeUnit.Week);
+		}
+		if (milliseconds !== 0) {
+			return Duration.milliseconds((value.hours * 3600 + value.minutes * 60 + value.seconds) * 1000 + milliseconds);
+		}
+		if (value.seconds !== 0) {
+			return Duration.seconds(value.hours * 3600 + value.minutes * 60 + value.seconds);
+		}
+		if (value.minutes !== 0) {
+			return Duration.minutes(value.hours * 60 + value.minutes);
+		}
+		return value.hours !== 0 ? Duration.hours(value.hours) : new Duration();
 	}
 
 	/**
@@ -730,6 +779,56 @@ export class Duration {
 					throw new Error("Unknown time unit."); // programming error
 				}
 		}
+	}
+
+	/**
+	 * Convert to a standard JavaScript `Temporal.Duration`.
+	 *
+	 * Whole amounts keep their unit, e.g. 36 hours stays 36 hours. `Temporal.Duration` does not allow fractional amounts, therefore:
+	 * - hours, minutes and seconds are split, e.g. 1.5 hours becomes 1 hour and 30 minutes. Fractional milliseconds are rounded.
+	 * - years are converted to months, and weeks are converted to days, if that gives a whole number
+	 * - any other fractional amount causes an error, because e.g. half a day is not always 12 hours
+	 *
+	 * Needs a global Temporal object: either a JavaScript environment that supports it, or a polyfill.
+	 *
+	 * @returns a `Temporal.Duration`
+	 * @throws timezonecomplete.NotFound.Temporal if there is no global Temporal object
+	 * @throws timezonecomplete.TemporalConversion if Temporal cannot represent this duration
+	 */
+	public toTemporal(): TemporalDuration {
+		const temporal = getTemporal();
+		return convertError("TemporalConversion", () => temporal.Duration.from(this._temporalFields()));
+	}
+
+	/**
+	 * The non-zero fields for a Temporal.Duration
+	 * @throws timezonecomplete.TemporalConversion if this has a fractional amount that is not a whole number of a smaller unit
+	 */
+	private _temporalFields(): { [unit: string]: number } {
+		const fieldName = (unit: TimeUnit): string => basics.timeUnitToString(unit, 0);
+		if (math.isInt(this._amount)) {
+			return { [fieldName(this._unit)]: this._amount };
+		}
+		if (this._unit > TimeUnit.Hour) {
+			// year -> month and week -> day are exact, but e.g. month -> day is not
+			const smaller = this._unit === TimeUnit.Year ? TimeUnit.Month : TimeUnit.Day;
+			const amount = this.as(smaller);
+			assert(
+				(this._unit === TimeUnit.Year || this._unit === TimeUnit.Week) && math.isInt(amount), "TemporalConversion",
+				`Duration.toTemporal(): cannot convert the fractional amount '${this.toString()}' exactly. `
+				+ "Use convert() to choose a smaller unit first"
+			);
+			return { [fieldName(smaller)]: amount };
+		}
+		const sign = this._amount < 0 ? -1 : 1;
+		const result: { [unit: string]: number } = { milliseconds: 0 };
+		let remaining = Math.round(Math.abs(this.milliseconds()));
+		for (let unit = this._unit; unit >= TimeUnit.Millisecond; --unit) {
+			const unitMillis = basics.timeUnitToMilliseconds(unit);
+			result[fieldName(unit)] = sign * Math.floor(remaining / unitMillis);
+			remaining %= unitMillis;
+		}
+		return result;
 	}
 
 	/**

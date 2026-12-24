@@ -1,6 +1,13 @@
 
 # Changelog
 
+## 5.17.0 (2026-12-24)
+
+* Add conversion from and to the standard JavaScript [Temporal](./OVERVIEW.md#temporal) objects:
+	* `DateTime#toTemporal()` and `DateTime.fromTemporal()` for `Temporal.ZonedDateTime` (aware dates) and `Temporal.PlainDateTime` (unaware dates)
+	* `Duration#toTemporal()` and `Duration.fromTemporal()` for `Temporal.Duration`
+	* `toTemporal()` needs a JavaScript environment with Temporal, or a polyfill. All other functionality works without Temporal, as before.
+
 ## 5.16.0 (2026-12-24)
 
 
