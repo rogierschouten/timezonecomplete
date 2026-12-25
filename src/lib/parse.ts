@@ -8,6 +8,7 @@ import { TimeComponentOpts, TimeStruct } from "./basics";
 import { error, errorIs, throwError } from "./error";
 import { DEFAULT_LOCALE, Locale, PartialLocale } from "./locale";
 import { positiveModulo } from "./math";
+import * as strings from "./strings";
 import { TimeZone } from "./timezone";
 import { Token, tokenize, TokenType } from "./token";
 
@@ -163,7 +164,7 @@ export function parse(
 					remaining = pnr.remaining;
 					switch (token.symbol) {
 						case "s": time.second = pnr.n; break;
-						case "S": time.milli = 1000 * parseFloat("0." + Math.floor(pnr.n).toString(10).slice(0, 3)); break;
+						case "S": time.milli = pnr.n; break;
 						case "A":
 							time.hour = Math.floor((pnr.n / 3600E3));
 							time.minute = Math.floor(positiveModulo(pnr.n / 60E3, 60));
@@ -627,9 +628,10 @@ function stripHour(token: Token, remaining: string): ParseNumberResult {
 }
 
 /**
- *
+ * Strips seconds, a fraction of a second, or the milliseconds in the day
  * @param token
  * @param remaining
+ * @returns the number of seconds for "s", or a number of milliseconds for "S" and "A"
  * @throws timezonecomplete.ParseError
  * @throws timezonecomplete.Argument.FormatString
  */
@@ -637,8 +639,13 @@ function stripSecond(token: Token, remaining: string): ParseNumberResult {
 	switch (token.symbol) {
 		case "s":
 			return stripNumber(remaining, 2);
-		case "S":
-			return stripNumber(remaining, token.length);
+		case "S": {
+			// this is a fraction, so leading zeroes count: "05" is 50 milliseconds
+			const result = stripNumber(remaining, token.length);
+			const digits = remaining.slice(0, remaining.length - result.remaining.length);
+			result.n = parseInt(strings.padRight(digits, 3, "0").slice(0, 3), 10);
+			return result;
+		}
 		case "A":
 			return stripNumber(remaining, 8);
 		/* istanbul ignore next */
