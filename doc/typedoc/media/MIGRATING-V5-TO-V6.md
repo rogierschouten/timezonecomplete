@@ -45,7 +45,7 @@ Without Temporal, using an IANA time zone such as `Europe/Amsterdam` throws a `t
 In version 5, the time zone rules came from the `tzdata` module and you could update them with `npm update`. In version 6, they come from the JavaScript environment:
 
 * **You get new rules by updating Node.JS or the browser**, not by updating an NPM module.
-* **Updates can take a while.** For example, Node.JS 26.15.1 of December 2026 still has the 2026a rules, while 2026f was available. As a result, it has the wrong time for e.g. `America/Vancouver`, `America/Edmonton` and `America/Winnipeg` from November 2026.
+* **Updates to TZ data can take longer than for the tzdata package.** 
 * **Different machines can give different answers**, e.g. your server and the browsers of your users. Store and exchange UTC times where you can.
 
 In Node.JS, you can check the version of the rules:

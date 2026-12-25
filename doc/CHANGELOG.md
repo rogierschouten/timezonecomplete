@@ -1,6 +1,10 @@
 
 # Changelog
 
+## 6.0.1 (2026-12-25)
+
+Removed incorrect statement from docs about Node.JS TZ data version.
+
 ## 6.0.0 (2026-12-24)
 
 Timezonecomplete now uses the standard JavaScript Temporal API for time zones, instead of the tzdata module. See [Migrating from version 5 to version 6](./MIGRATING-V5-TO-V6.md). Version 5 will continue to be supported until 2028.

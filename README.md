@@ -11,7 +11,7 @@ Version 6 uses [Temporal](https://developer.mozilla.org/en-US/docs/Web/JavaScrip
 Please check these limitations before you upgrade:
 
 * **You need a recent JavaScript environment**: Node.JS 26, Chrome or Edge 144, Firefox 139, Safari 27.3, Deno 2.7 or Bun 1.4, or newer. For older versions, you need a [polyfill](#polyfill).
-* **The time zone rules are as old as your JavaScript environment.** They come with Node.JS or the browser, and you can only update them by updating that. This can take a while: Node.JS 26.15.1 of December 2026 still has the 2026a rules, although 2026f was available. For example, it has the wrong time for Vancouver from November 2026. Use `node -p process.versions.tz` to see which version you have.
+* **The time zone rules are as old as your JavaScript environment.** They come with Node.JS or the browser, and you can only update them by updating that. This can take longer than it did for the tzdata package. Use `node -p process.versions.tz` to see which version you have.
 * **Different environments can give different answers**, for example your server and the browsers of your users, if they have different versions of the time zone rules.
 
 **If this is a problem for you, stay on version 5.** It has its own time zone data that you can update separately, and it also works in older environments. Version 5 will continue to be supported until April 2028. Install it with `npm install timezonecomplete@5`.
