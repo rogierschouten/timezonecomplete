@@ -777,6 +777,9 @@ describe("parse", (): void => {
 			it("should parse '99'", (): void => {
 				expect(parse.parse("99", "SS", undefined, false).time.toString()).to.equal("1970-01-01T00:00:00.990");
 			});
+			it("should parse '05' as 50 milliseconds", (): void => {
+				expect(parse.parse("05", "SS", undefined, false).time.toString()).to.equal("1970-01-01T00:00:00.050");
+			});
 		});
 		describe("SSS", (): void => {
 			it("should parse '000'", (): void => {
@@ -785,6 +788,9 @@ describe("parse", (): void => {
 			it("should parse '999'", (): void => {
 				expect(parse.parse("999", "SSS", undefined, false).time.toString()).to.equal("1970-01-01T00:00:00.999");
 			});
+			it("should parse '050' as 50 milliseconds", (): void => {
+				expect(parse.parse("050", "SSS", undefined, false).time.toString()).to.equal("1970-01-01T00:00:00.050");
+			});
 		});
 		describe("SSSS", (): void => {
 			it("should parse '0000'", (): void => {
@@ -792,6 +798,9 @@ describe("parse", (): void => {
 			});
 			it("should parse '9999' and truncate", (): void => {
 				expect(parse.parse("9999", "SSSS", undefined, false).time.toString()).to.equal("1970-01-01T00:00:00.999");
+			});
+			it("should parse '0509' and truncate", (): void => {
+				expect(parse.parse("0509", "SSSS", undefined, false).time.toString()).to.equal("1970-01-01T00:00:00.050");
 			});
 		});
 		describe("A", (): void => {
